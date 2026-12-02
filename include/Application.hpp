@@ -1,0 +1,64 @@
+#pragma once
+
+#include "Camera.hpp"
+#include "glm/fwd.hpp"
+
+struct GLFWwindow;
+
+namespace orrery {
+
+class Application {
+  public:
+   Application() = default;
+   ~Application() = default;
+
+   Application(const Application&) = delete;
+   Application& operator=(const Application&) = delete;
+
+   // ======================== Application Lifecycle ========================
+
+  public:
+   bool Initialize();
+   void Shutdown();
+   void Run();
+
+   // ======================== Input Processing ========================
+
+  private:
+   void ProcessInput(float dt);
+
+   // ======================== State Update ========================
+
+  private:
+   void Update(float dt);
+
+   // ======================== Rendering ========================
+
+  private:
+   void Render();
+
+   void OnFramebufferResize(int width, int height);
+
+   // ======================== GLFW Callbacks ========================
+
+   static void FramebufferSizeCallback(GLFWwindow* window, int width, int height);
+   static void ScrollCallback(GLFWwindow* window, double x_offset, double y_offset);
+
+   // ======================== Members ========================
+
+  private:
+   GLFWwindow* m_window = nullptr;
+   Camera m_camera;
+
+   // Input state
+   double m_last_mouse_x = 0.0;
+   double m_last_mouse_y = 0.0;
+   glm::fvec2 m_last_mouse_pos{0.0};
+   bool m_dragging = false;
+   glm::fvec2 m_pending_scroll{0.0f};
+
+   // Simulation state
+   float m_time = 0.0f;
+};
+
+}  // namespace orrery
