@@ -30,7 +30,7 @@ class Model {
 
   public:
    Model() = default;
-   ~Model() noexcept;
+   ~Model() = default;
 
    Model(const Model&) = delete;
    Model& operator=(const Model&) = delete;

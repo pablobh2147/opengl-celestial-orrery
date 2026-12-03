@@ -6,8 +6,6 @@
 
 namespace orrery {
 
-Model::~Model() noexcept { Destroy(); }
-
 void Model::Destroy() noexcept {
    if (vao != 0) {
       glDeleteBuffers(1, &ebo);
@@ -40,11 +38,11 @@ Model Model::CreateModel(std::span<const Vertex> vertices, std::span<const uint3
 
    // Upload vbo (vertex data)
    glBindBuffer(GL_ARRAY_BUFFER, model.vbo);
-   glBufferData(GL_ARRAY_BUFFER, vertices.size(), vertices.data(), GL_STATIC_DRAW);
+   glBufferData(GL_ARRAY_BUFFER, vertices.size_bytes(), vertices.data(), GL_STATIC_DRAW);
 
    // Upload ebo (indices data)
    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, model.ebo);
-   glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size(), indices.data(), GL_STATIC_DRAW);
+   glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size_bytes(), indices.data(), GL_STATIC_DRAW);
 
    // Define attrib pointers
    glVertexAttribPointer(POSITION_LOCATION, decltype(Vertex::position)::length(), GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, position));
