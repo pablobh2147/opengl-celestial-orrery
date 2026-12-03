@@ -162,11 +162,18 @@ void Application::ProcessInput(float dt) {
 
    // Shader reload
    if (down(GLFW_KEY_R)) LoadShaders();
+
+   if (down(GLFW_KEY_1)) m_stop_time = true;
+   if (down(GLFW_KEY_2)) m_stop_time = false;
 }
 
 // ======================== State Update ========================
 
-void Application::Update(float dt) { m_time += dt; }
+void Application::Update(float dt) {
+   if (!m_stop_time) {
+      m_time += dt;
+   }
+}
 
 // ======================== Rendering ========================
 

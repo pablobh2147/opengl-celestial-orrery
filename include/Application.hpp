@@ -74,6 +74,8 @@ class Application {
    bool m_dragging = false;
    glm::fvec2 m_pending_scroll {0.0f};
 
+   bool m_stop_time = false;
+
    // Simulation state
    float m_time = 0.0f;
 };
