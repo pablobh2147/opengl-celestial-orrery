@@ -56,7 +56,10 @@ class Application {
 
    // Models
    Model test_model;
+
+   // Shaders
    Shader shader_program;
+   UniformLocation transform_loc;
 
    // Input state
    double m_last_mouse_x = 0.0;

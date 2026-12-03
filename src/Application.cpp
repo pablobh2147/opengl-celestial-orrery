@@ -18,6 +18,7 @@
 
 #include "DebugDraw.hpp"
 #include "Model.hpp"
+#include "glm/ext/matrix_transform.hpp"
 
 namespace orrery {
 
@@ -34,9 +35,9 @@ constexpr float SCROLL_ZOOM_STEP = 0.9f;    // zoom factor per scroll notch
 
 constexpr std::array<Vertex, 4> model_vertices = {
     Vertex{.position = {0, 0, 0}, .albedo = {1, 0, 0}, .normal = {}, .uv = {}},
-    Vertex{.position = {1, 0, 0}, .albedo = {1, 0, 0}, .normal = {}, .uv = {}},
-    Vertex{.position = {0, 1, 0}, .albedo = {1, 0, 0}, .normal = {}, .uv = {}},
-    Vertex{.position = {1, 1, 0}, .albedo = {1, 0, 0}, .normal = {}, .uv = {}},
+    Vertex{.position = {1, 0, 0}, .albedo = {0, 1, 0}, .normal = {}, .uv = {}},
+    Vertex{.position = {0, 1, 0}, .albedo = {0, 0, 1}, .normal = {}, .uv = {}},
+    Vertex{.position = {1, 1, 0}, .albedo = {1, 1, 1}, .normal = {}, .uv = {}},
 };
 
 constexpr std::array<uint32_t, 6> model_indices = {0, 1, 2, 3, 2, 1};
@@ -193,6 +194,12 @@ bool Application::LoadShaders() noexcept {
    }
 
    bool shader_loaded = shader_program.LoadShaderProgram(vertex_src.data(), fragment_src.data());
+
+   if (shader_loaded) {
+      shader_program.Bind();
+      transform_loc = shader_program.GetUniformLocation("u_transform");
+   }
+
    return shader_loaded;
 }
 
@@ -226,9 +233,12 @@ void Application::Render() {
    debug::DrawAxes(1.0f);
    glPopMatrix();
 
+   glm::fmat4 proj_view = projection * view;
+
    shader_program.Bind();
+   shader_program.SetUniformMat4f(transform_loc, proj_view);
    test_model.Render(GL_TRIANGLES);
-   glUseProgram(0);
+   Shader::BindDefaultProgram();
 }
 
 void Application::OnFramebufferResize(int width, int height) {

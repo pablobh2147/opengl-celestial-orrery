@@ -1,6 +1,7 @@
 #include "Shader.hpp"
 
 #include <cstdio>
+#include <glm/gtc/type_ptr.hpp>
 #include <iostream>
 #include <vector>
 
@@ -34,6 +35,8 @@ GLuint CompileShader(GLenum type, const char* source) noexcept {
 }
 
 }  // namespace
+
+// ======================== Lifecycle ========================
 
 bool Shader::LoadShaderProgram(const char* vertex_src, const char* fragment_src) noexcept {
    if (IsLoaded()) {
@@ -95,6 +98,15 @@ void Shader::Destroy() noexcept {
    }
 }
 
+// ======================== Uniforms ========================
+
+UniformLocation Shader::GetUniformLocation(const char* name) noexcept { return glGetUniformLocation(m_program, name); }
+
+void Shader::SetUniformMat4f(UniformLocation location, const glm::fmat4& matrix) noexcept { glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(matrix)); }
+
+// ======================== Shader Binding ========================
+
 void Shader::Bind() noexcept { glUseProgram(m_program); }
+void Shader::BindDefaultProgram() noexcept { glUseProgram(0); }
 
 }  // namespace orrery
