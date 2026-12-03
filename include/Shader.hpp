@@ -12,6 +12,13 @@ class Shader {
    uint32_t m_program = 0;
 
   public:
+   Shader() = default;
+   ~Shader() = default;
+
+   Shader(const Shader&) = default;
+   Shader& operator=(const Shader&) = default;
+
+  public:
    // ======================== Lifecycle ========================
 
    bool LoadShaderProgram(const char* vertex_src, const char* fragment_src) noexcept;

@@ -156,6 +156,9 @@ void Application::ProcessInput(float dt) {
       m_camera.Zoom(std::pow(SCROLL_ZOOM_STEP, vertical_scroll));
       vertical_scroll = 0.0f;
    }
+
+   // Shader reload
+   if (down(GLFW_KEY_R)) LoadShaders();
 }
 
 // ======================== State Update ========================
@@ -193,11 +196,21 @@ bool Application::LoadShaders() noexcept {
       return false;
    }
 
-   bool shader_loaded = shader_program.LoadShaderProgram(vertex_src.data(), fragment_src.data());
+   Shader new_shader;
+
+   bool shader_loaded = new_shader.LoadShaderProgram(vertex_src.data(), fragment_src.data());
 
    if (shader_loaded) {
-      shader_program.Bind();
-      transform_loc = shader_program.GetUniformLocation("u_transform");
+      new_shader.Bind();
+      transform_loc = new_shader.GetUniformLocation("u_transform");
+
+      if (shader_program.IsLoaded()) {
+         shader_program.Destroy();
+      }
+
+      shader_program = new_shader;
+
+      Shader::BindDefaultProgram();
    }
 
    return shader_loaded;
