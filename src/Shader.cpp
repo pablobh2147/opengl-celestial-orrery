@@ -4,6 +4,10 @@
 #include <iostream>
 #include <vector>
 
+namespace orrery {
+
+namespace {
+
 GLuint CompileShader(GLenum type, const char* source) noexcept {
    GLuint shader = glCreateShader(type);
    glShaderSource(shader, 1, &source, nullptr);
@@ -29,14 +33,20 @@ GLuint CompileShader(GLenum type, const char* source) noexcept {
    return shader;
 }
 
-GLuint CreateShaderProgram(const char* vertex_src, const char* fragment_src) noexcept {
+}  // namespace
+
+bool Shader::LoadShaderProgram(const char* vertex_src, const char* fragment_src) noexcept {
+   if (IsLoaded()) {
+      Destroy();
+   }
+
    GLuint vertex_shader = CompileShader(GL_VERTEX_SHADER, vertex_src);
    GLuint fragment_shader = CompileShader(GL_FRAGMENT_SHADER, fragment_src);
 
    if (vertex_shader == 0 || fragment_shader == 0) {
       glDeleteShader(vertex_shader);
       glDeleteShader(fragment_shader);
-      return 0;
+      return false;
    }
 
    // Create the program object
@@ -64,7 +74,7 @@ GLuint CreateShaderProgram(const char* vertex_src, const char* fragment_src) noe
       glDeleteProgram(program);
       glDeleteShader(vertex_shader);
       glDeleteShader(fragment_shader);
-      return 0;
+      return false;
    }
 
    // Detach and delete shaders after linking
@@ -73,5 +83,18 @@ GLuint CreateShaderProgram(const char* vertex_src, const char* fragment_src) noe
    glDeleteShader(vertex_shader);
    glDeleteShader(fragment_shader);
 
-   return program;
+   this->m_program = program;
+
+   return true;
 }
+
+void Shader::Destroy() noexcept {
+   if (m_program != 0) {
+      glDeleteProgram(m_program);
+      m_program = 0;
+   }
+}
+
+void Shader::Bind() noexcept { glUseProgram(m_program); }
+
+}  // namespace orrery

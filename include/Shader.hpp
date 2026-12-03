@@ -2,8 +2,17 @@
 
 namespace orrery {
 
-GLuint CompileShader(GLenum type, const char* source) noexcept;
+class Shader {
+  private:
+   uint32_t m_program = 0;
 
-GLuint CreateShaderProgram(const char* vertex_src, const char* fragment_src) noexcept;
+  public:
+   bool LoadShaderProgram(const char* vertex_src, const char* fragment_src) noexcept;
+   void Destroy() noexcept;
+
+   bool IsLoaded() noexcept { return m_program != 0; }
+
+   void Bind() noexcept;
+};
 
 }  // namespace orrery
