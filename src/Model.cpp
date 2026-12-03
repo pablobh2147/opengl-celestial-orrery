@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "glm/fwd.hpp"
+#include "glm/geometric.hpp"
 
 namespace orrery {
 
@@ -90,7 +91,7 @@ ModelData GenerateCircularSweeping(std::span<const glm::vec2> generatrix, uint32
          const float y = pos.y;
          const float z = static_cast<float>(pos.x * std::cos(angle));
 
-         data.vertices.emplace_back(Vertex {
+         data.vertices.push_back(Vertex {
              .position = {x, y, z},
              .albedo = albedo,
              .normal = {0, 0, 0},
@@ -154,6 +155,63 @@ ModelData GenerateCylinderModelData(uint32_t n, glm::vec3 albedo, float radius, 
 }
 
 ModelData GenerateSphereModelData(uint32_t n, glm::vec3 albedo, float radius) {
+   std::vector<glm::vec2> generatrix;
+   generatrix.reserve(n);
+
+   const double angle_step = std::numbers::pi / static_cast<double>(n);
+
+   for (uint32_t i = 0; i < n; ++i) {
+      const double angle = angle_step * static_cast<double>(i);
+
+      const float x = static_cast<float>(radius * std::sin(angle));
+      const float y = static_cast<float>(radius * std::cos(angle));
+
+      generatrix.emplace_back(x, y);
+   }
+
+   return GenerateCircularSweeping(generatrix, n, albedo, true);
+}
+
+void GenerateNormals(std::span<Vertex> vertices, std::span<const uint32_t> indices) noexcept {
+   std::vector<uint32_t> face_count;
+   face_count.resize(vertices.size());
+
+   // Set all normals to 0
+   for (uint32_t i = 0; i < vertices.size(); ++i) {
+      vertices[i].normal = glm::vec3(0.0F);
+   }
+
+   // Accumulate normals per face
+   for (uint32_t i = 0; i < indices.size() - 3; i += 3) {
+      const uint32_t i0 = indices[i + 0];
+      const uint32_t i1 = indices[i + 1];
+      const uint32_t i2 = indices[i + 2];
+
+      face_count[i0] += 1;
+      face_count[i1] += 1;
+      face_count[i2] += 1;
+
+      const glm::vec3 p0 = vertices[i0].position;
+      const glm::vec3 p1 = vertices[i1].position;
+      const glm::vec3 p2 = vertices[i2].position;
+
+      const glm::vec3 e0 = p1 - p0;
+      const glm::vec3 e1 = p2 - p0;
+
+      const glm::vec3 face_normal = glm::normalize(glm::cross(e0, e1));
+
+      vertices[i0].normal += face_normal;
+      vertices[i1].normal += face_normal;
+      vertices[i2].normal += face_normal;
+   }
+
+   // Compute average of all vectors
+   for (uint32_t i = 0; i < vertices.size(); ++i) {
+      uint32_t count = face_count[i];
+      if (count != 0) {
+         vertices[i].normal /= static_cast<float>(count);
+      }
+   }
 }
 
 }  // namespace orrery

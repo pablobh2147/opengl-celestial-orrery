@@ -83,8 +83,24 @@ bool Application::Initialize() {
    glEnable(GL_DEPTH_TEST);
 
    test_model = Model::CreateModel(MODEL_VERTICES, MODEL_INDICES);
-   cylinder_model = Model::CreateModel(GenerateCylinderModelData(20, glm::vec3 {1, 1, 0}));
-   cone_model = Model::CreateModel(GenerateConeModelData(20, glm::vec3 {0, 1, 0}));
+
+   {
+      ModelData data = GenerateCylinderModelData(20, glm::vec3 {1, 1, 0});
+      GenerateNormals(data);
+      cylinder_model = Model::CreateModel(data);
+   }
+
+   {
+      ModelData data = GenerateConeModelData(20, glm::vec3 {0, 1, 0});
+      GenerateNormals(data);
+      cone_model = Model::CreateModel(data);
+   }
+
+   {
+      ModelData data = GenerateSphereModelData(20, glm::vec3(1, 0, 1));
+      GenerateNormals(data);
+      sphere_model = Model::CreateModel(data);
+   }
 
    bool shaders_loaded = LoadShaders();
 
@@ -266,7 +282,7 @@ void Application::Render() {
    test_model.Render(GL_TRIANGLES);
 
    shader_program.SetUniformMat4f(model_mat_loc, model_3);
-   cone_model.Render(GL_TRIANGLES);
+   sphere_model.Render(GL_TRIANGLES);
 
    Shader::BindDefaultProgram();
 }

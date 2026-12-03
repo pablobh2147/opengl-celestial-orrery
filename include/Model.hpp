@@ -51,7 +51,7 @@ class Model {
 
   public:
    static Model CreateModel(std::span<const Vertex> vertices, std::span<const uint32_t> indices) noexcept;
-   static Model CreateModel(const ModelData& data) { return CreateModel(data.vertices, data.indices); }
+   static Model CreateModel(const ModelData& model_data) { return CreateModel(model_data.vertices, model_data.indices); }
 };
 
 // ======================== ModelData Generation ========================
@@ -61,5 +61,8 @@ ModelData GenerateCircularSweeping(std::span<const glm::vec2> generatrix, uint32
 ModelData GenerateConeModelData(uint32_t n, glm::vec3 albedo, float radius = 1.0F, float height = 1.0F);
 ModelData GenerateCylinderModelData(uint32_t n, glm::vec3 albedo, float radius = 1.0F, float height = 1.0F);
 ModelData GenerateSphereModelData(uint32_t n, glm::vec3 albedo, float radius = 1.0F);
+
+void GenerateNormals(std::span<Vertex> vertices, std::span<const uint32_t> indices) noexcept;
+inline void GenerateNormals(ModelData& model_data) { return GenerateNormals(model_data.vertices, model_data.indices); }
 
 }  // namespace orrery
