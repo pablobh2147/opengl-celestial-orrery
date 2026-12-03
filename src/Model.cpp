@@ -97,7 +97,7 @@ Model Model::CreateModel(std::span<const Vertex> vertices, std::span<const uint3
 
 // ======================== ModelData Generation ========================
 
-ModelData GenerateCircularSweeping(std::span<const glm::vec2> generatrix, uint32_t n, glm::vec3 albedo, bool remove_degenerate) noexcept {
+ModelData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint32_t n, glm::vec3 albedo, bool remove_degenerate) noexcept {
    ModelData data;
 
    const double angle_step = 2.0 * std::numbers::pi / static_cast<double>(n);
@@ -154,7 +154,7 @@ ModelData GenerateCircularSweeping(std::span<const glm::vec2> generatrix, uint32
    return data;
 }
 
-ModelData GenerateConeModelData(uint32_t n, glm::vec3 albedo, float radius, float height) {
+ModelData GenerateConeModelData(uint32_t segments, glm::vec3 albedo, float radius, float height) {
    float half_height = height / 2.0F;
 
    std::array<glm::vec2, 3> generatrix = {
@@ -163,10 +163,10 @@ ModelData GenerateConeModelData(uint32_t n, glm::vec3 albedo, float radius, floa
        glm::vec2 {0.0F,   half_height },
    };
 
-   return GenerateCircularSweeping(generatrix, n, albedo, true);
+   return GenerateSurfaceOfRevolution(generatrix, segments, albedo, true);
 }
 
-ModelData GenerateCylinderModelData(uint32_t n, glm::vec3 albedo, float radius, float height) {
+ModelData GenerateCylinderModelData(uint32_t segments, glm::vec3 albedo, float radius, float height) {
    float half_height = height / 2.0F;
 
    std::array<glm::vec2, 4> generatrix = {
@@ -176,43 +176,43 @@ ModelData GenerateCylinderModelData(uint32_t n, glm::vec3 albedo, float radius, 
        glm::vec2 {0.0F,   half_height },
    };
 
-   return GenerateCircularSweeping(generatrix, n, albedo, true);
+   return GenerateSurfaceOfRevolution(generatrix, segments, albedo, true);
 }
 
-ModelData GenerateSphereModelData(uint32_t n, glm::vec3 albedo, float radius) {
+ModelData GenerateSphereModelData(uint32_t segments, glm::vec3 albedo, float radius) {
    std::vector<glm::vec2> generatrix;
-   generatrix.reserve(n);
+   generatrix.reserve(segments);
 
-   const double angle_step = std::numbers::pi / static_cast<double>(n);
+   const double angle_step = std::numbers::pi / static_cast<double>(segments);
 
-   for (uint32_t i = 0; i < n; ++i) {
+   for (uint32_t i = 0; i < segments; ++i) {
       const double angle = angle_step * static_cast<double>(i);
 
       const float x = static_cast<float>(radius * std::sin(angle));
-      const float y = static_cast<float>(radius * std::cos(angle));
+      const float y = static_cast<float>(-radius * std::cos(angle));
 
       generatrix.emplace_back(x, y);
    }
 
-   return GenerateCircularSweeping(generatrix, n, albedo, true);
+   return GenerateSurfaceOfRevolution(generatrix, segments, albedo, true);
 }
 
-ModelData GenerateTorusModelData(uint32_t major_n, uint32_t minor_n, glm::vec3 albedo, float major_radius, float minor_radius) {
+ModelData GenerateTorusModelData(uint32_t major_segments, uint32_t minor_segments, glm::vec3 albedo, float major_radius, float minor_radius) {
    std::vector<glm::vec2> generatrix;
-   generatrix.reserve(minor_n);
+   generatrix.reserve(minor_segments);
 
-   const double angle_step = 2.0 * std::numbers::pi / static_cast<double>(minor_n);
+   const double angle_step = 2.0 * std::numbers::pi / static_cast<double>(minor_segments);
 
-   for (uint32_t i = 0; i < minor_n; ++i) {
+   for (uint32_t i = 0; i < minor_segments; ++i) {
       const double angle = angle_step * static_cast<double>(i);
 
       const float x = static_cast<float>(minor_radius * std::sin(angle)) + major_radius;
-      const float y = static_cast<float>(minor_radius * std::cos(angle)) + major_radius;
+      const float y = static_cast<float>(-minor_radius * std::cos(angle));
 
       generatrix.emplace_back(x, y);
    }
 
-   return GenerateCircularSweeping(generatrix, major_n, albedo, false);
+   return GenerateSurfaceOfRevolution(generatrix, major_segments, albedo, false);
 }
 
 void GenerateNormals(std::span<Vertex> vertices, std::span<const uint32_t> indices) noexcept {
