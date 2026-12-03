@@ -129,6 +129,7 @@ bool Application::Initialize() {
    glFrontFace(GL_CCW);
 
    LoadModels();
+   m_starfield.Initialize();
    bool shaders_loaded = LoadShaders();
 
    return shaders_loaded;
@@ -140,6 +141,7 @@ void Application::Shutdown() {
    cone_model.Destroy();
    sphere_model.Destroy();
    torus_model.Destroy();
+   m_starfield.Destroy();
 
    if (m_window) {
       glfwDestroyWindow(m_window);
@@ -242,7 +244,9 @@ bool Application::LoadShaders() noexcept {
       Shader::BindDefaultProgram();
    }
 
-   return shader_loaded;
+   const bool starfield_loaded = m_starfield.LoadShader();
+
+   return shader_loaded && starfield_loaded;
 }
 
 void Application::LoadModels() noexcept {
@@ -289,6 +293,10 @@ void Application::Render() {
 
    glMatrixMode(GL_MODELVIEW);
    glLoadMatrixf(glm::value_ptr(view));
+
+   // Dropping the view's translation keeps the stars centered on the camera
+   m_starfield.Render(projection * glm::mat4 {glm::mat3 {view}}, m_time);
+   Shader::BindDefaultProgram();
 
    // World-space reference
    // debug::DrawGrid(20, 1.0f);

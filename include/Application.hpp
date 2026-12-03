@@ -3,6 +3,7 @@
 #include "Camera.hpp"
 #include "Model.hpp"
 #include "Shader.hpp"
+#include "Starfield.hpp"
 #include "glm/fwd.hpp"
 
 struct GLFWwindow;
@@ -63,6 +64,7 @@ class Application {
    Model cone_model;
    Model sphere_model;
    Model torus_model;
+   Starfield m_starfield;
 
    // Shaders
    Shader shader_program;
