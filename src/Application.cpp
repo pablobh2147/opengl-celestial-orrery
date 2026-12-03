@@ -316,23 +316,23 @@ void Application::Render() {
    shader_program.Bind();
    shader_program.SetUniformMat4f(camera_mat_loc, proj_view);
 
-   shader_program.SetUnifromVec3f(light_pos_loc, LIGHT_POS);
-   shader_program.SetUnifromVec3f(view_pos_loc, m_camera.GetPosition());
-   shader_program.SetUnifromVec3f(light_color_loc, LIGHT_COLOR);
+   shader_program.SetUniformVec3f(light_pos_loc, LIGHT_POS);
+   shader_program.SetUniformVec3f(view_pos_loc, m_camera.GetPosition());
+   shader_program.SetUniformVec3f(light_color_loc, LIGHT_COLOR);
    shader_program.SetUniform1f(ambient_strength_loc, AMBIENT_STRENGTH);
    shader_program.SetUniform1f(specular_strength_loc, SPECULAR_STRENGTH);
    shader_program.SetUniform1f(shininess_loc, SHININESS);
 
    shader_program.SetUniformMat4f(model_mat_loc, model_1);
-   shader_program.SetUnifromVec3f(object_color_loc, CYLINDER_COLOR);
+   shader_program.SetUniformVec3f(object_color_loc, CYLINDER_COLOR);
    cylinder_model.Render(GL_TRIANGLES);
 
    shader_program.SetUniformMat4f(model_mat_loc, model_2);
-   shader_program.SetUnifromVec3f(object_color_loc, TORUS_COLOR);
+   shader_program.SetUniformVec3f(object_color_loc, TORUS_COLOR);
    torus_model.Render(GL_TRIANGLES);
 
    shader_program.SetUniformMat4f(model_mat_loc, model_3);
-   shader_program.SetUnifromVec3f(object_color_loc, SPHERE_COLOR);
+   shader_program.SetUniformVec3f(object_color_loc, SPHERE_COLOR);
    sphere_model.Render(GL_TRIANGLES);
 
    Shader::BindDefaultProgram();

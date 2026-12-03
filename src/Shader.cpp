@@ -107,7 +107,7 @@ void Shader::Destroy() noexcept {
 UniformLocation Shader::GetUniformLocation(const char* name) noexcept { return glGetUniformLocation(m_program, name); }
 
 void Shader::SetUniformMat4f(UniformLocation location, const glm::mat4& matrix) noexcept { glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(matrix)); }
-void Shader::SetUnifromVec3f(UniformLocation location, const glm::vec3& vector) noexcept { glUniform3f(location, vector.x, vector.y, vector.z); }
+void Shader::SetUniformVec3f(UniformLocation location, const glm::vec3& vector) noexcept { glUniform3f(location, vector.x, vector.y, vector.z); }
 void Shader::SetUniform1f(UniformLocation location, float value) noexcept { glUniform1f(location, value); }
 
 // ======================== Shader Binding ========================
