@@ -1,6 +1,7 @@
 #pragma once
 
 #include <glad/glad.h>
+#include <sys/types.h>
 
 #include <cstdint>
 #include <glm/glm.hpp>
@@ -61,6 +62,7 @@ ModelData GenerateCircularSweeping(std::span<const glm::vec2> generatrix, uint32
 ModelData GenerateConeModelData(uint32_t n, glm::vec3 albedo, float radius = 1.0F, float height = 1.0F);
 ModelData GenerateCylinderModelData(uint32_t n, glm::vec3 albedo, float radius = 1.0F, float height = 1.0F);
 ModelData GenerateSphereModelData(uint32_t n, glm::vec3 albedo, float radius = 1.0F);
+ModelData GenerateTorusModelData(uint32_t major_n, uint32_t minor_n, glm::vec3 albedo, float major_radius = 1.0F, float minor_radius = 0.1F);
 
 void GenerateNormals(std::span<Vertex> vertices, std::span<const uint32_t> indices) noexcept;
 inline void GenerateNormals(ModelData& model_data) { return GenerateNormals(model_data.vertices, model_data.indices); }

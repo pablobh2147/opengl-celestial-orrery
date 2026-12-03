@@ -91,6 +91,12 @@ bool Application::Initialize() {
    }
 
    {
+      ModelData data = GenerateTorusModelData(20, 10, glm::vec3 {1, 1, 0}, 2.0F, 0.5F);
+      GenerateNormals(data);
+      torus_model = Model::CreateModel(data);
+   }
+
+   {
       ModelData data = GenerateConeModelData(20, glm::vec3 {0, 1, 0});
       GenerateNormals(data);
       cone_model = Model::CreateModel(data);
@@ -279,7 +285,7 @@ void Application::Render() {
    cylinder_model.Render(GL_TRIANGLES);
 
    shader_program.SetUniformMat4f(model_mat_loc, model_2);
-   test_model.Render(GL_TRIANGLES);
+   torus_model.Render(GL_TRIANGLES);
 
    shader_program.SetUniformMat4f(model_mat_loc, model_3);
    sphere_model.Render(GL_TRIANGLES);

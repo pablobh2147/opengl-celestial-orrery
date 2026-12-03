@@ -59,6 +59,7 @@ class Application {
    Model cylinder_model;
    Model cone_model;
    Model sphere_model;
+   Model torus_model;
 
    // Shaders
    Shader shader_program;

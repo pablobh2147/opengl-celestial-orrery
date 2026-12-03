@@ -172,6 +172,24 @@ ModelData GenerateSphereModelData(uint32_t n, glm::vec3 albedo, float radius) {
    return GenerateCircularSweeping(generatrix, n, albedo, true);
 }
 
+ModelData GenerateTorusModelData(uint32_t major_n, uint32_t minor_n, glm::vec3 albedo, float major_radius, float minor_radius) {
+   std::vector<glm::vec2> generatrix;
+   generatrix.reserve(minor_n);
+
+   const double angle_step = 2.0 * std::numbers::pi / static_cast<double>(minor_n);
+
+   for (uint32_t i = 0; i < minor_n; ++i) {
+      const double angle = angle_step * static_cast<double>(i);
+
+      const float x = static_cast<float>(minor_radius * std::sin(angle)) + major_radius;
+      const float y = static_cast<float>(minor_radius * std::cos(angle)) + major_radius;
+
+      generatrix.emplace_back(x, y);
+   }
+
+   return GenerateCircularSweeping(generatrix, major_n, albedo, false);
+}
+
 void GenerateNormals(std::span<Vertex> vertices, std::span<const uint32_t> indices) noexcept {
    std::vector<uint32_t> face_count;
    face_count.resize(vertices.size());
