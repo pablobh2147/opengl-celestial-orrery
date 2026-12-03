@@ -94,6 +94,10 @@ bool Application::Initialize() {
 
 void Application::Shutdown() {
    test_model.Destroy();
+   cylinder_model.Destroy();
+   cone_model.Destroy();
+   sphere_model.Destroy();
+   torus_model.Destroy();
 
    if (m_window) {
       glfwDestroyWindow(m_window);
