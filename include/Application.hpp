@@ -41,6 +41,8 @@ class Application {
    void LoadModels() noexcept;
 
    void Render();
+   void DrawSolarSystem();
+   void DrawTestShapes();
 
    void OnFramebufferResize(int width, int height);
 

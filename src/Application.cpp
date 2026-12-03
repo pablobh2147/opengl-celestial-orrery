@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
@@ -42,6 +43,41 @@ constexpr float SHININESS = 32.0f;
 constexpr glm::vec3 CYLINDER_COLOR {1.0f, 1.0f, 0.0f};
 constexpr glm::vec3 TORUS_COLOR {1.0f, 1.0f, 0.0f};
 constexpr glm::vec3 SPHERE_COLOR {1.0f, 0.0f, 1.0f};
+
+// Sizes, distances and speeds are artistic, not to scale.
+struct CelestialBody {
+   float radius;
+   float orbit_radius;
+   float orbit_speed;  // radians per second
+   glm::vec3 color;
+   int parent;  // index in SOLAR_SYSTEM of the body it orbits
+};
+
+constexpr int NO_PARENT = -1;
+constexpr int SUN = 0;
+
+constexpr std::array<CelestialBody, 17> SOLAR_SYSTEM = {
+    CelestialBody {.radius = 1.0f,  .orbit_radius = 0.0f,  .orbit_speed = 0.0f,  .color = {1.0f, 0.8f, 0.2f},    .parent = NO_PARENT}, // 0: Sun
+    CelestialBody {.radius = 0.12f, .orbit_radius = 1.6f,  .orbit_speed = 1.6f,  .color = {0.6f, 0.55f, 0.5f},   .parent = SUN      }, // 1: Mercury
+    CelestialBody {.radius = 0.18f, .orbit_radius = 2.2f,  .orbit_speed = 1.2f,  .color = {0.9f, 0.75f, 0.45f},  .parent = SUN      }, // 2: Venus
+    CelestialBody {.radius = 0.2f,  .orbit_radius = 3.0f,  .orbit_speed = 1.0f,  .color = {0.2f, 0.45f, 0.9f},   .parent = SUN      }, // 3: Earth
+    CelestialBody {.radius = 0.06f, .orbit_radius = 0.4f,  .orbit_speed = 4.0f,  .color = {0.75f, 0.75f, 0.75f}, .parent = 3        }, // 4: Moon
+    CelestialBody {.radius = 0.15f, .orbit_radius = 3.9f,  .orbit_speed = 0.8f,  .color = {0.85f, 0.35f, 0.2f},  .parent = SUN      }, // 5: Mars
+    CelestialBody {.radius = 0.04f, .orbit_radius = 0.26f, .orbit_speed = 5.0f,  .color = {0.55f, 0.45f, 0.4f},  .parent = 5        }, // 6: Phobos
+    CelestialBody {.radius = 0.55f, .orbit_radius = 5.6f,  .orbit_speed = 0.45f, .color = {0.8f, 0.6f, 0.4f},    .parent = SUN      }, // 7: Jupiter
+    CelestialBody {.radius = 0.06f, .orbit_radius = 0.75f, .orbit_speed = 3.5f,  .color = {0.95f, 0.85f, 0.4f},  .parent = 7        }, // 8: Io
+    CelestialBody {.radius = 0.05f, .orbit_radius = 0.95f, .orbit_speed = 2.6f,  .color = {0.85f, 0.8f, 0.7f},   .parent = 7        }, // 9: Europa
+    CelestialBody {.radius = 0.08f, .orbit_radius = 1.15f, .orbit_speed = 1.8f,  .color = {0.6f, 0.55f, 0.5f},   .parent = 7        }, // 10: Ganymede
+    CelestialBody {.radius = 0.45f, .orbit_radius = 7.9f,  .orbit_speed = 0.33f, .color = {0.9f, 0.8f, 0.55f},   .parent = SUN      }, // 11: Saturn
+    CelestialBody {.radius = 0.08f, .orbit_radius = 0.8f,  .orbit_speed = 2.0f,  .color = {0.9f, 0.65f, 0.3f},   .parent = 11       }, // 12: Titan
+    CelestialBody {.radius = 0.3f,  .orbit_radius = 9.5f,  .orbit_speed = 0.23f, .color = {0.55f, 0.85f, 0.9f},  .parent = SUN      }, // 13: Uranus
+    CelestialBody {.radius = 0.05f, .orbit_radius = 0.5f,  .orbit_speed = 2.4f,  .color = {0.7f, 0.7f, 0.7f},    .parent = 13       }, // 14: Titania
+    CelestialBody {.radius = 0.28f, .orbit_radius = 10.8f, .orbit_speed = 0.18f, .color = {0.25f, 0.35f, 0.9f},  .parent = SUN      }, // 15: Neptune
+    CelestialBody {.radius = 0.06f, .orbit_radius = 0.5f,  .orbit_speed = -2.2f, .color = {0.8f, 0.7f, 0.7f},    .parent = 15       }, // 16: Triton
+};
+
+constexpr glm::vec3 ORBIT_COLOR {0.35f, 0.35f, 0.45f};
+constexpr float PLANET_SPECULAR_STRENGTH = 0.2f;
 
 constexpr std::array<Vertex, 4> MODEL_VERTICES = {
     Vertex {.position = {0, 0, 0}, .albedo = {1, 0, 0}, .normal = {}, .uv = {}},
@@ -258,7 +294,7 @@ void Application::LoadModels() noexcept {
    }
 
    {
-      ModelData data = GenerateTorusModelData(20, 10, glm::vec3 {1, 1, 0}, 2.0F, 0.5F);
+      ModelData data = GenerateTorusModelData(50, 25, glm::vec3 {1, 1, 0}, 1.0F, 0.5F);
       GenerateNormals(data);
       torus_model = Model::CreateModel(data);
    }
@@ -294,9 +330,59 @@ void Application::Render() {
    glLoadMatrixf(glm::value_ptr(view));
 
    // World-space reference
-   debug::DrawGrid(10, 1.0f);
-   debug::DrawAxes(3.0f);
+   // debug::DrawGrid(20, 1.0f);
+   // debug::DrawAxes(3.0f);
 
+   shader_program.Bind();
+   shader_program.SetUniformMat4f(camera_mat_loc, proj_view);
+   shader_program.SetUniformVec3f(view_pos_loc, m_camera.GetPosition());
+   shader_program.SetUniformVec3f(light_color_loc, LIGHT_COLOR);
+   shader_program.SetUniform1f(shininess_loc, SHININESS);
+
+   DrawSolarSystem();
+
+   Shader::BindDefaultProgram();
+}
+
+void Application::DrawSolarSystem() {
+   // Parents come before their moons in the table, so their position is always ready.
+   std::array<glm::vec3, SOLAR_SYSTEM.size()> positions {};
+
+   // Orbit lines use the fixed-function pipeline
+   Shader::BindDefaultProgram();
+   for (std::size_t i = 0; i < SOLAR_SYSTEM.size(); ++i) {
+      const CelestialBody& body = SOLAR_SYSTEM[i];
+      if (body.parent == NO_PARENT) continue;  // the sun stays at the origin
+
+      const glm::vec3 center = positions[static_cast<std::size_t>(body.parent)];
+      const float start_angle = static_cast<float>(i) * 2.4f;  // spreads the bodies around their orbits
+      const float angle = start_angle + m_time * body.orbit_speed;
+
+      positions[i] = center + body.orbit_radius * glm::vec3 {std::cos(angle), 0.0f, -std::sin(angle)};
+      debug::DrawCircle(center, body.orbit_radius, ORBIT_COLOR);
+   }
+
+   shader_program.Bind();
+   shader_program.SetUniformVec3f(light_pos_loc, positions[SUN]);
+
+   for (std::size_t i = 0; i < SOLAR_SYSTEM.size(); ++i) {
+      const CelestialBody& body = SOLAR_SYSTEM[i];
+
+      // The light is inside the sun, so it is drawn at full brightness instead of being lit.
+      const bool is_sun = i == SUN;
+      shader_program.SetUniform1f(ambient_strength_loc, is_sun ? 1.0f : AMBIENT_STRENGTH);
+      shader_program.SetUniform1f(specular_strength_loc, is_sun ? 0.0f : PLANET_SPECULAR_STRENGTH);
+
+      const glm::mat4 translation = glm::translate(glm::mat4 {1.0f}, positions[i]);
+      const glm::mat4 model = glm::scale(translation, glm::vec3 {body.radius});
+
+      shader_program.SetUniformMat4f(model_mat_loc, model);
+      shader_program.SetUniformVec3f(object_color_loc, body.color);
+      sphere_model.Render(GL_TRIANGLES);
+   }
+}
+
+void Application::DrawTestShapes() {
    // Example of a model matrix: a small axis gizmo orbiting the origin while spinning.
    const glm::mat4 orbit_1 = glm::rotate(glm::mat4 {1.0f}, m_time * 0.5f, glm::vec3 {0.0f, 1.0f, 0.0f});
    const glm::mat4 offset_1 = glm::translate(glm::mat4 {1.0f}, glm::vec3 {12.0f, 0.0f, 0.0f});
@@ -313,15 +399,9 @@ void Application::Render() {
    const glm::mat4 spin_3 = glm::rotate(glm::mat4 {1.0f}, m_time * 0.9f, glm::vec3 {0.5f, 0.0f, 0.7f});
    const glm::mat4 model_3 = orbit_3 * offset_3 * spin_3;
 
-   shader_program.Bind();
-   shader_program.SetUniformMat4f(camera_mat_loc, proj_view);
-
    shader_program.SetUniformVec3f(light_pos_loc, LIGHT_POS);
-   shader_program.SetUniformVec3f(view_pos_loc, m_camera.GetPosition());
-   shader_program.SetUniformVec3f(light_color_loc, LIGHT_COLOR);
    shader_program.SetUniform1f(ambient_strength_loc, AMBIENT_STRENGTH);
    shader_program.SetUniform1f(specular_strength_loc, SPECULAR_STRENGTH);
-   shader_program.SetUniform1f(shininess_loc, SHININESS);
 
    shader_program.SetUniformMat4f(model_mat_loc, model_1);
    shader_program.SetUniformVec3f(object_color_loc, CYLINDER_COLOR);
@@ -334,8 +414,6 @@ void Application::Render() {
    shader_program.SetUniformMat4f(model_mat_loc, model_3);
    shader_program.SetUniformVec3f(object_color_loc, SPHERE_COLOR);
    sphere_model.Render(GL_TRIANGLES);
-
-   Shader::BindDefaultProgram();
 }
 
 void Application::OnFramebufferResize(int width, int height) {
