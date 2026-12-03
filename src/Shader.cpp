@@ -1,0 +1,77 @@
+#include "Shader.hpp"
+
+#include <cstdio>
+#include <iostream>
+#include <vector>
+
+GLuint CompileShader(GLenum type, const char* source) noexcept {
+   GLuint shader = glCreateShader(type);
+   glShaderSource(shader, 1, &source, nullptr);
+   glCompileShader(shader);
+
+   // Check compilation status
+   GLint success = 0;
+   glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
+   if (success == GL_FALSE) {
+      GLint max_length = 0;
+      glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &max_length);
+
+      std::vector<GLchar> info_log(max_length);
+      glGetShaderInfoLog(shader, max_length, &max_length, info_log.data());
+
+      std::cerr << "Shader compilation error:\n" << info_log.data() << '\n';
+
+      glDeleteShader(shader);
+
+      return 0;
+   }
+
+   return shader;
+}
+
+GLuint CreateShaderProgram(const char* vertex_src, const char* fragment_src) noexcept {
+   GLuint vertex_shader = CompileShader(GL_VERTEX_SHADER, vertex_src);
+   GLuint fragment_shader = CompileShader(GL_FRAGMENT_SHADER, fragment_src);
+
+   if (vertex_shader == 0 || fragment_shader == 0) {
+      glDeleteShader(vertex_shader);
+      glDeleteShader(fragment_shader);
+      return 0;
+   }
+
+   // Create the program object
+   GLuint program = glCreateProgram();
+
+   // Attach compiled shaders
+   glAttachShader(program, vertex_shader);
+   glAttachShader(program, fragment_shader);
+
+   // Link the program
+   glLinkProgram(program);
+
+   // Check linking status
+   GLint is_linked = 0;
+   glGetProgramiv(program, GL_LINK_STATUS, &is_linked);
+   if (is_linked == GL_FALSE) {
+      GLint max_length = 0;
+      glGetProgramiv(program, GL_INFO_LOG_LENGTH, &max_length);
+
+      std::vector<GLchar> info_log(max_length);
+      glGetProgramInfoLog(program, max_length, &max_length, info_log.data());
+
+      std::cerr << "Program linking error:\n" << info_log.data() << '\n';
+
+      glDeleteProgram(program);
+      glDeleteShader(vertex_shader);
+      glDeleteShader(fragment_shader);
+      return 0;
+   }
+
+   // Detach and delete shaders after linking
+   glDetachShader(program, vertex_shader);
+   glDetachShader(program, fragment_shader);
+   glDeleteShader(vertex_shader);
+   glDeleteShader(fragment_shader);
+
+   return program;
+}
