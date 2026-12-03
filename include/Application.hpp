@@ -38,6 +38,7 @@ class Application {
 
   private:
    bool LoadShaders() noexcept;
+   void LoadModels() noexcept;
 
    void Render();
 

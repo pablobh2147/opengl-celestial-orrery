@@ -82,32 +82,11 @@ bool Application::Initialize() {
 
    glEnable(GL_DEPTH_TEST);
 
-   test_model = Model::CreateModel(MODEL_VERTICES, MODEL_INDICES);
+   glEnable(GL_CULL_FACE);
+   glCullFace(GL_BACK);
+   glFrontFace(GL_CCW);
 
-   {
-      ModelData data = GenerateCylinderModelData(20, glm::vec3 {1, 1, 0});
-      GenerateNormals(data);
-      cylinder_model = Model::CreateModel(data);
-   }
-
-   {
-      ModelData data = GenerateTorusModelData(20, 10, glm::vec3 {1, 1, 0}, 2.0F, 0.5F);
-      GenerateNormals(data);
-      torus_model = Model::CreateModel(data);
-   }
-
-   {
-      ModelData data = GenerateConeModelData(20, glm::vec3 {0, 1, 0});
-      GenerateNormals(data);
-      cone_model = Model::CreateModel(data);
-   }
-
-   {
-      ModelData data = GenerateSphereModelData(20, glm::vec3(1, 0, 1));
-      GenerateNormals(data);
-      sphere_model = Model::CreateModel(data);
-   }
-
+   LoadModels();
    bool shaders_loaded = LoadShaders();
 
    return shaders_loaded;
@@ -239,6 +218,34 @@ bool Application::LoadShaders() noexcept {
    }
 
    return shader_loaded;
+}
+
+void Application::LoadModels() noexcept {
+   test_model = Model::CreateModel(MODEL_VERTICES, MODEL_INDICES);
+
+   {
+      ModelData data = GenerateCylinderModelData(20, glm::vec3 {1, 1, 0});
+      GenerateNormals(data);
+      cylinder_model = Model::CreateModel(data);
+   }
+
+   {
+      ModelData data = GenerateTorusModelData(20, 10, glm::vec3 {1, 1, 0}, 2.0F, 0.5F);
+      GenerateNormals(data);
+      torus_model = Model::CreateModel(data);
+   }
+
+   {
+      ModelData data = GenerateConeModelData(20, glm::vec3 {0, 1, 0});
+      GenerateNormals(data);
+      cone_model = Model::CreateModel(data);
+   }
+
+   {
+      ModelData data = GenerateSphereModelData(20, glm::vec3(1, 0, 1));
+      GenerateNormals(data);
+      sphere_model = Model::CreateModel(data);
+   }
 }
 
 void Application::Render() {

@@ -38,12 +38,12 @@ class Model {
 
   public:
    Model() = default;
-   ~Model() = default;
+   ~Model();
 
    Model(const Model&) = delete;
    Model& operator=(const Model&) = delete;
-   Model(Model&&) = default;
-   Model& operator=(Model&&) = default;
+   Model(Model&&) noexcept;
+   Model& operator=(Model&&) noexcept;
 
    void Render(GLint mode) noexcept;
    void RenderVertices() noexcept;

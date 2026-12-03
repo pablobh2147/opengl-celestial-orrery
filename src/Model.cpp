@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <numbers>
+#include <utility>
 #include <vector>
 
 #include "glm/fwd.hpp"
@@ -12,11 +13,35 @@
 
 namespace orrery {
 
+Model::~Model() {
+   Destroy();
+}
+
+Model::Model(Model&& other) noexcept
+    : vao(std::exchange(other.vao, 0)),
+      vbo(std::exchange(other.vbo, 0)),
+      ebo(std::exchange(other.ebo, 0)),
+      element_count(other.element_count),
+      vertex_count(other.vertex_count) {}
+
+Model& Model::operator=(Model&& other) noexcept {
+   Destroy();
+
+   vao = std::exchange(other.vao, 0);
+   vbo = std::exchange(other.vbo, 0);
+   ebo = std::exchange(other.ebo, 0);
+   element_count = other.element_count;
+   vertex_count = other.vertex_count;
+
+   return *this;
+}
+
 void Model::Destroy() noexcept {
    if (vao != 0) {
-      glDeleteBuffers(1, &ebo);
-      glDeleteBuffers(1, &vbo);
       glDeleteVertexArrays(1, &vao);
+
+      if (vbo != 0) glDeleteBuffers(1, &vbo);
+      if (ebo != 0) glDeleteBuffers(1, &ebo);
 
       vao = 0;
       vbo = 0;
@@ -200,7 +225,7 @@ void GenerateNormals(std::span<Vertex> vertices, std::span<const uint32_t> indic
    }
 
    // Accumulate normals per face
-   for (uint32_t i = 0; i < indices.size() - 3; i += 3) {
+   for (uint32_t i = 0; i < indices.size(); i += 3) {
       const uint32_t i0 = indices[i + 0];
       const uint32_t i1 = indices[i + 1];
       const uint32_t i2 = indices[i + 2];
