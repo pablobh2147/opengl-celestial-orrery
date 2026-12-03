@@ -98,6 +98,7 @@ bool Application::Initialize() {
    // Requesting 2.1 gives one on every platform except macOS (which caps legacy GL at 2.1 anyway).
    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
+   glfwWindowHint(GLFW_SAMPLES, 4);
 
    m_window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE, nullptr, nullptr);
    if (!m_window) {
@@ -123,6 +124,7 @@ bool Application::Initialize() {
    OnFramebufferResize(fb_width, fb_height);
 
    glEnable(GL_DEPTH_TEST);
+   glEnable(GL_MULTISAMPLE);
 
    glEnable(GL_CULL_FACE);
    glCullFace(GL_BACK);
