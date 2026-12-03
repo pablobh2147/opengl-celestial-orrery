@@ -33,6 +33,16 @@ constexpr float MOUSE_ORBIT_SPEED = 0.25f;  // degrees per pixel
 constexpr float KEY_ZOOM_SPEED = 2.0f;      // zoom factor per second
 constexpr float SCROLL_ZOOM_STEP = 0.9f;    // zoom factor per scroll notch
 
+constexpr glm::vec3 LIGHT_POS {0.0f, 10.0f, 0.0f};  // world space
+constexpr glm::vec3 LIGHT_COLOR {1.0f, 1.0f, 1.0f};
+constexpr float AMBIENT_STRENGTH = 0.1f;
+constexpr float SPECULAR_STRENGTH = 1.0f;
+constexpr float SHININESS = 32.0f;
+
+constexpr glm::vec3 CYLINDER_COLOR {1.0f, 1.0f, 0.0f};
+constexpr glm::vec3 TORUS_COLOR {1.0f, 1.0f, 0.0f};
+constexpr glm::vec3 SPHERE_COLOR {1.0f, 0.0f, 1.0f};
+
 constexpr std::array<Vertex, 4> MODEL_VERTICES = {
     Vertex {.position = {0, 0, 0}, .albedo = {1, 0, 0}, .normal = {}, .uv = {}},
     Vertex {.position = {1, 0, 0}, .albedo = {0, 1, 0}, .normal = {}, .uv = {}},
@@ -218,6 +228,13 @@ bool Application::LoadShaders() noexcept {
       new_shader.Bind();
       camera_mat_loc = new_shader.GetUniformLocation("u_camera_mat");
       model_mat_loc = new_shader.GetUniformLocation("u_model_mat");
+      light_pos_loc = new_shader.GetUniformLocation("light_pos");
+      view_pos_loc = new_shader.GetUniformLocation("view_pos");
+      light_color_loc = new_shader.GetUniformLocation("light_color");
+      specular_strength_loc = new_shader.GetUniformLocation("specular_strength");
+      ambient_strength_loc = new_shader.GetUniformLocation("ambient_strength");
+      shininess_loc = new_shader.GetUniformLocation("shininess");
+      object_color_loc = new_shader.GetUniformLocation("object_color");
 
       if (shader_program.IsLoaded()) {
          shader_program.Destroy();
@@ -253,7 +270,7 @@ void Application::LoadModels() noexcept {
    }
 
    {
-      ModelData data = GenerateSphereModelData(20, glm::vec3(1, 0, 1));
+      ModelData data = GenerateSphereModelData(50, glm::vec3(1, 0, 1));
       GenerateNormals(data);
       sphere_model = Model::CreateModel(data);
    }
@@ -299,13 +316,23 @@ void Application::Render() {
    shader_program.Bind();
    shader_program.SetUniformMat4f(camera_mat_loc, proj_view);
 
+   shader_program.SetUnifromVec3f(light_pos_loc, LIGHT_POS);
+   shader_program.SetUnifromVec3f(view_pos_loc, m_camera.GetPosition());
+   shader_program.SetUnifromVec3f(light_color_loc, LIGHT_COLOR);
+   shader_program.SetUniform1f(ambient_strength_loc, AMBIENT_STRENGTH);
+   shader_program.SetUniform1f(specular_strength_loc, SPECULAR_STRENGTH);
+   shader_program.SetUniform1f(shininess_loc, SHININESS);
+
    shader_program.SetUniformMat4f(model_mat_loc, model_1);
+   shader_program.SetUnifromVec3f(object_color_loc, CYLINDER_COLOR);
    cylinder_model.Render(GL_TRIANGLES);
 
    shader_program.SetUniformMat4f(model_mat_loc, model_2);
+   shader_program.SetUnifromVec3f(object_color_loc, TORUS_COLOR);
    torus_model.Render(GL_TRIANGLES);
 
    shader_program.SetUniformMat4f(model_mat_loc, model_3);
+   shader_program.SetUnifromVec3f(object_color_loc, SPHERE_COLOR);
    sphere_model.Render(GL_TRIANGLES);
 
    Shader::BindDefaultProgram();

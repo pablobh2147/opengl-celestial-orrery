@@ -5,6 +5,8 @@
 #include <iostream>
 #include <vector>
 
+#include "glm/fwd.hpp"
+
 namespace orrery {
 
 namespace {
@@ -24,7 +26,8 @@ GLuint CompileShader(GLenum type, const char* source) noexcept {
       std::vector<GLchar> info_log(max_length);
       glGetShaderInfoLog(shader, max_length, &max_length, info_log.data());
 
-      std::cerr << "Shader compilation error:\n" << info_log.data() << '\n';
+      std::cerr << "Shader compilation error:\n"
+                << info_log.data() << '\n';
 
       glDeleteShader(shader);
 
@@ -72,7 +75,8 @@ bool Shader::LoadShaderProgram(const char* vertex_src, const char* fragment_src)
       std::vector<GLchar> info_log(max_length);
       glGetProgramInfoLog(program, max_length, &max_length, info_log.data());
 
-      std::cerr << "Program linking error:\n" << info_log.data() << '\n';
+      std::cerr << "Program linking error:\n"
+                << info_log.data() << '\n';
 
       glDeleteProgram(program);
       glDeleteShader(vertex_shader);
@@ -102,7 +106,9 @@ void Shader::Destroy() noexcept {
 
 UniformLocation Shader::GetUniformLocation(const char* name) noexcept { return glGetUniformLocation(m_program, name); }
 
-void Shader::SetUniformMat4f(UniformLocation location, const glm::fmat4& matrix) noexcept { glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(matrix)); }
+void Shader::SetUniformMat4f(UniformLocation location, const glm::mat4& matrix) noexcept { glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(matrix)); }
+void Shader::SetUnifromVec3f(UniformLocation location, const glm::vec3& vector) noexcept { glUniform3f(location, vector.x, vector.y, vector.z); }
+void Shader::SetUniform1f(UniformLocation location, float value) noexcept { glUniform1f(location, value); }
 
 // ======================== Shader Binding ========================
 

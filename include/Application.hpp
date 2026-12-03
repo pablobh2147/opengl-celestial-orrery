@@ -66,6 +66,13 @@ class Application {
    Shader shader_program;
    UniformLocation camera_mat_loc;
    UniformLocation model_mat_loc;
+   UniformLocation light_pos_loc;
+   UniformLocation view_pos_loc;
+   UniformLocation light_color_loc;
+   UniformLocation specular_strength_loc;
+   UniformLocation ambient_strength_loc;
+   UniformLocation shininess_loc;
+   UniformLocation object_color_loc;
 
    // Input state
    double m_last_mouse_x = 0.0;
