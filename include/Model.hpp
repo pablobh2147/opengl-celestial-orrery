@@ -27,6 +27,7 @@ class Model {
    uint32_t vbo = 0;
    uint32_t ebo = 0;
    uint32_t element_count = 0;
+   uint32_t vertex_count = 0;
 
   public:
    Model() = default;
@@ -38,11 +39,14 @@ class Model {
    Model& operator=(Model&&) = default;
 
    void Render(GLint mode) noexcept;
+   void RenderVertices() noexcept;
 
    void Destroy() noexcept;
 
   public:
    static Model CreateModel(std::span<const Vertex> vertices, std::span<const uint32_t> indices) noexcept;
+
+   static Model CreateCircularSweeping(std::span<const glm::vec2> generatrix, uint32_t n, glm::vec3 albedo) noexcept;
 };
 
 }  // namespace orrery
