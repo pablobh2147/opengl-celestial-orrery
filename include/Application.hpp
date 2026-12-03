@@ -59,7 +59,8 @@ class Application {
 
    // Shaders
    Shader shader_program;
-   UniformLocation transform_loc;
+   UniformLocation camera_mat_loc;
+   UniformLocation model_mat_loc;
 
    // Input state
    double m_last_mouse_x = 0.0;

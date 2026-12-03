@@ -202,7 +202,8 @@ bool Application::LoadShaders() noexcept {
 
    if (shader_loaded) {
       new_shader.Bind();
-      transform_loc = new_shader.GetUniformLocation("u_transform");
+      camera_mat_loc = new_shader.GetUniformLocation("u_camera_mat");
+      model_mat_loc = new_shader.GetUniformLocation("u_model_mat");
 
       if (shader_program.IsLoaded()) {
          shader_program.Destroy();
@@ -225,6 +226,8 @@ void Application::Render() {
    const glm::mat4 projection = m_camera.GetProjectionMatrix();
    const glm::mat4 view = m_camera.GetViewMatrix();
 
+   const glm::fmat4 proj_view = projection * view;
+
    glMatrixMode(GL_PROJECTION);
    glLoadMatrixf(glm::value_ptr(projection));
 
@@ -236,21 +239,27 @@ void Application::Render() {
    debug::DrawAxes(3.0f);
 
    // Example of a model matrix: a small axis gizmo orbiting the origin while spinning.
-   const glm::mat4 orbit = glm::rotate(glm::mat4{1.0f}, m_time * 0.5f, glm::vec3{0.0f, 1.0f, 0.0f});
-   const glm::mat4 offset = glm::translate(glm::mat4{1.0f}, glm::vec3{6.0f, 0.0f, 0.0f});
-   const glm::mat4 spin = glm::rotate(glm::mat4{1.0f}, m_time * 2.0f, glm::vec3{0.0f, 1.0f, 0.0f});
-   const glm::mat4 model = orbit * offset * spin;
+   const glm::mat4 orbit_1 = glm::rotate(glm::mat4{1.0f}, m_time * 0.5f, glm::vec3{0.0f, 1.0f, 0.0f});
+   const glm::mat4 offset_1 = glm::translate(glm::mat4{1.0f}, glm::vec3{12.0f, 0.0f, 0.0f});
+   const glm::mat4 spin_1 = glm::rotate(glm::mat4{1.0f}, m_time * 2.0f, glm::vec3{0.0f, 1.0f, 0.0f});
+   const glm::mat4 model_1 = orbit_1 * offset_1 * spin_1;
 
-   glPushMatrix();
-   glMultMatrixf(glm::value_ptr(model));  // modelview = view * model
-   debug::DrawAxes(1.0f);
-   glPopMatrix();
-
-   glm::fmat4 proj_view = projection * view;
+   const glm::mat4 orbit_2 = glm::rotate(glm::mat4{1.0f}, m_time * 0.9f, glm::vec3{0.0f, 1.0f, 0.0f});
+   const glm::mat4 offset_2 = glm::translate(glm::mat4{1.0f}, glm::vec3{2.0f, 0.0f, 0.0f});
+   const glm::mat4 spin_2 = glm::rotate(glm::mat4{1.0f}, m_time * 2.0f, glm::vec3{0.0f, 1.0f, 0.0f});
+   const glm::mat4 model_2 = model_1 * orbit_2 * offset_2 * spin_2;
 
    shader_program.Bind();
-   shader_program.SetUniformMat4f(transform_loc, proj_view);
+   shader_program.SetUniformMat4f(camera_mat_loc, proj_view);
+
+   shader_program.SetUniformMat4f(model_mat_loc, model_1);
    test_model.Render(GL_TRIANGLES);
+   debug::DrawAxes(1.0f);
+
+   shader_program.SetUniformMat4f(model_mat_loc, model_2);
+   test_model.Render(GL_TRIANGLES);
+   debug::DrawAxes(1.0f);
+
    Shader::BindDefaultProgram();
 }
 
