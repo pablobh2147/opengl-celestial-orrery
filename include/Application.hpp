@@ -56,6 +56,8 @@ class Application {
 
    // Models
    Model test_model;
+   Model cylinder_model;
+   Model cone_model;
 
    // Shaders
    Shader shader_program;
@@ -65,9 +67,9 @@ class Application {
    // Input state
    double m_last_mouse_x = 0.0;
    double m_last_mouse_y = 0.0;
-   glm::fvec2 m_last_mouse_pos{0.0};
+   glm::fvec2 m_last_mouse_pos {0.0};
    bool m_dragging = false;
-   glm::fvec2 m_pending_scroll{0.0f};
+   glm::fvec2 m_pending_scroll {0.0f};
 
    // Simulation state
    float m_time = 0.0f;

@@ -28,6 +28,11 @@ void Model::Render(GLint mode) noexcept {
    glDrawElements(mode, element_count, GL_UNSIGNED_INT, (void*) 0);
 }
 
+void Model::RenderVertices() noexcept {
+   glBindVertexArray(vao);
+   glDrawArrays(GL_POINTS, 0, vertex_count);
+}
+
 Model Model::CreateModel(std::span<const Vertex> vertices, std::span<const uint32_t> indices) noexcept {
    Model model;
 
@@ -64,14 +69,17 @@ Model Model::CreateModel(std::span<const Vertex> vertices, std::span<const uint3
    return model;
 }
 
-Model Model::CreateCircularSweeping(std::span<const glm::vec2> generatrix, uint32_t n, glm::vec3 albedo) noexcept {
-   std::vector<Vertex> vertices;
-   std::vector<uint32_t> indices;
-   vertices.reserve(generatrix.size() * n);
+// ======================== ModelData Generation ========================
+
+ModelData GenerateCircularSweeping(std::span<const glm::vec2> generatrix, uint32_t n, glm::vec3 albedo, bool remove_degenerate) noexcept {
+   ModelData data;
 
    const double angle_step = 2.0 * std::numbers::pi / static_cast<double>(n);
 
    // Generate vertices
+   size_t vertex_count = generatrix.size() * n;
+   data.vertices.reserve(vertex_count);
+
    for (uint32_t i = 0; i < n; ++i) {
       const double angle = angle_step * static_cast<double>(i);
 
@@ -82,7 +90,7 @@ Model Model::CreateCircularSweeping(std::span<const glm::vec2> generatrix, uint3
          const float y = pos.y;
          const float z = static_cast<float>(pos.x * std::cos(angle));
 
-         vertices.emplace_back(Vertex {
+         data.vertices.emplace_back(Vertex {
              .position = {x, y, z},
              .albedo = albedo,
              .normal = {0, 0, 0},
@@ -92,6 +100,9 @@ Model Model::CreateCircularSweeping(std::span<const glm::vec2> generatrix, uint3
    }
 
    // Generate indices
+   size_t indices_count = (generatrix.size() - 1) * n * 6ULL;
+   data.indices.reserve(indices_count);
+
    for (uint32_t i = 0; i < n; ++i) {
       uint32_t ring_idx = i * generatrix.size();
       uint32_t next_ring_idx = ((i + 1) % n) * generatrix.size();
@@ -103,23 +114,46 @@ Model Model::CreateCircularSweeping(std::span<const glm::vec2> generatrix, uint3
          uint32_t p3 = next_ring_idx + j + 1;
 
          // First triangle
-         indices.push_back(p0);
-         indices.push_back(p2);
-         indices.push_back(p1);
+         data.indices.push_back(p0);
+         data.indices.push_back(p2);
+         data.indices.push_back(p1);
 
          // Second triangle
-         indices.push_back(p1);
-         indices.push_back(p2);
-         indices.push_back(p3);
+         data.indices.push_back(p1);
+         data.indices.push_back(p2);
+         data.indices.push_back(p3);
       }
    }
 
-   return CreateModel(vertices, indices);
+   return data;
 }
 
-void Model::RenderVertices() noexcept {
-   glBindVertexArray(vao);
-   glDrawArrays(GL_POINTS, 0, vertex_count);
+ModelData GenerateConeModelData(uint32_t n, glm::vec3 albedo, float radius, float height) {
+   float half_height = height / 2.0F;
+
+   std::array<glm::vec2, 3> generatrix = {
+       glm::vec2 {0.0F,   -half_height},
+       glm::vec2 {radius, -half_height},
+       glm::vec2 {0.0F,   half_height },
+   };
+
+   return GenerateCircularSweeping(generatrix, n, albedo, true);
+}
+
+ModelData GenerateCylinderModelData(uint32_t n, glm::vec3 albedo, float radius, float height) {
+   float half_height = height / 2.0F;
+
+   std::array<glm::vec2, 4> generatrix = {
+       glm::vec2 {0.0F,   -half_height},
+       glm::vec2 {radius, -half_height},
+       glm::vec2 {radius, half_height },
+       glm::vec2 {0.0F,   half_height },
+   };
+
+   return GenerateCircularSweeping(generatrix, n, albedo, true);
+}
+
+ModelData GenerateSphereModelData(uint32_t n, glm::vec3 albedo, float radius) {
 }
 
 }  // namespace orrery

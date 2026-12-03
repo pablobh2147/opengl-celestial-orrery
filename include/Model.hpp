@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <glm/glm.hpp>
 #include <span>
+#include <vector>
 
 namespace orrery {
 
@@ -13,6 +14,11 @@ struct Vertex {
    glm::fvec3 albedo;
    glm::fvec3 normal;
    glm::fvec2 uv;
+};
+
+struct ModelData {
+   std::vector<Vertex> vertices;
+   std::vector<uint32_t> indices;
 };
 
 class Model {
@@ -45,8 +51,15 @@ class Model {
 
   public:
    static Model CreateModel(std::span<const Vertex> vertices, std::span<const uint32_t> indices) noexcept;
-
-   static Model CreateCircularSweeping(std::span<const glm::vec2> generatrix, uint32_t n, glm::vec3 albedo) noexcept;
+   static Model CreateModel(const ModelData& data) { return CreateModel(data.vertices, data.indices); }
 };
+
+// ======================== ModelData Generation ========================
+
+ModelData GenerateCircularSweeping(std::span<const glm::vec2> generatrix, uint32_t n, glm::vec3 albedo, bool remove_degenerate = false) noexcept;
+
+ModelData GenerateConeModelData(uint32_t n, glm::vec3 albedo, float radius = 1.0F, float height = 1.0F);
+ModelData GenerateCylinderModelData(uint32_t n, glm::vec3 albedo, float radius = 1.0F, float height = 1.0F);
+ModelData GenerateSphereModelData(uint32_t n, glm::vec3 albedo, float radius = 1.0F);
 
 }  // namespace orrery

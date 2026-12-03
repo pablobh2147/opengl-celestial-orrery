@@ -42,13 +42,6 @@ constexpr std::array<Vertex, 4> MODEL_VERTICES = {
 
 constexpr std::array<uint32_t, 6> MODEL_INDICES = {0, 1, 2, 3, 2, 1};
 
-constexpr std::array<glm::vec2, 4> CYLINDER_GENERATRIX = {
-    glm::vec2 {0.0f, -0.5f},
-    glm::vec2 {0.5f, -0.5f},
-    glm::vec2 {0.5f, 0.5f },
-    glm::vec2 {0.0f, 0.5f },
-};
-
 }  // namespace
 
 // ======================== Application Lifecycle ========================
@@ -89,8 +82,9 @@ bool Application::Initialize() {
 
    glEnable(GL_DEPTH_TEST);
 
-   //  test_model = Model::CreateModel(model_vertices, model_indices);
-   test_model = Model::CreateCircularSweeping(CYLINDER_GENERATRIX, 20, glm::vec3 {1, 1, 0});
+   test_model = Model::CreateModel(MODEL_VERTICES, MODEL_INDICES);
+   cylinder_model = Model::CreateModel(GenerateCylinderModelData(20, glm::vec3 {1, 1, 0}));
+   cone_model = Model::CreateModel(GenerateConeModelData(20, glm::vec3 {0, 1, 0}));
 
    bool shaders_loaded = LoadShaders();
 
@@ -249,22 +243,30 @@ void Application::Render() {
    // Example of a model matrix: a small axis gizmo orbiting the origin while spinning.
    const glm::mat4 orbit_1 = glm::rotate(glm::mat4 {1.0f}, m_time * 0.5f, glm::vec3 {0.0f, 1.0f, 0.0f});
    const glm::mat4 offset_1 = glm::translate(glm::mat4 {1.0f}, glm::vec3 {12.0f, 0.0f, 0.0f});
-   const glm::mat4 spin_1 = glm::rotate(glm::mat4 {1.0f}, m_time * 2.0f, glm::vec3 {0.0f, 1.0f, 0.0f});
+   const glm::mat4 spin_1 = glm::rotate(glm::mat4 {1.0f}, m_time * 2.0f, glm::vec3 {0.2f, 0.0f, 0.9f});
    const glm::mat4 model_1 = orbit_1 * offset_1 * spin_1;
 
-   //  const glm::mat4 orbit_2 = glm::rotate(glm::mat4 {1.0f}, m_time * 0.9f, glm::vec3 {0.0f, 1.0f, 0.0f});
-   //  const glm::mat4 offset_2 = glm::translate(glm::mat4 {1.0f}, glm::vec3 {2.0f, 0.0f, 0.0f});
-   //  const glm::mat4 spin_2 = glm::rotate(glm::mat4 {1.0f}, m_time * 2.0f, glm::vec3 {0.0f, 1.0f, 0.0f});
-   //  const glm::mat4 model_2 = model_1 * orbit_2 * offset_2 * spin_2;
+   const glm::mat4 orbit_2 = glm::rotate(glm::mat4 {1.0f}, m_time * 0.9f, glm::vec3 {0.0f, 1.0f, 0.0f});
+   const glm::mat4 offset_2 = glm::translate(glm::mat4 {1.0f}, glm::vec3 {2.0f, 0.0f, 0.0f});
+   const glm::mat4 spin_2 = glm::rotate(glm::mat4 {1.0f}, m_time * 2.0f, glm::vec3 {0.0f, 1.0f, 0.0f});
+   const glm::mat4 model_2 = model_1 * orbit_2 * offset_2 * spin_2;
+
+   const glm::mat4 orbit_3 = glm::rotate(glm::mat4 {1.0f}, m_time * -1.6f, glm::vec3 {0.0f, 1.0f, 0.0f});
+   const glm::mat4 offset_3 = glm::translate(glm::mat4 {1.0f}, glm::vec3 {12.0f, 0.0f, 0.0f});
+   const glm::mat4 spin_3 = glm::rotate(glm::mat4 {1.0f}, m_time * 0.9f, glm::vec3 {0.5f, 0.0f, 0.7f});
+   const glm::mat4 model_3 = orbit_3 * offset_3 * spin_3;
 
    shader_program.Bind();
    shader_program.SetUniformMat4f(camera_mat_loc, proj_view);
 
    shader_program.SetUniformMat4f(model_mat_loc, model_1);
-   test_model.Render(GL_LINES);
+   cylinder_model.Render(GL_TRIANGLES);
 
-   //  shader_program.SetUniformMat4f(model_mat_loc, model_2);
-   //  test_model.Render(GL_TRIANGLES);
+   shader_program.SetUniformMat4f(model_mat_loc, model_2);
+   test_model.Render(GL_TRIANGLES);
+
+   shader_program.SetUniformMat4f(model_mat_loc, model_3);
+   cone_model.Render(GL_TRIANGLES);
 
    Shader::BindDefaultProgram();
 }
