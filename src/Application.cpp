@@ -9,13 +9,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <fstream>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
-#include <iostream>
-#include <iterator>
-#include <vector>
 
 #include "DebugDraw.hpp"
 #include "Model.hpp"
@@ -227,56 +223,21 @@ void Application::Update(float dt) {
 
 // ======================== Rendering ========================
 
-namespace {
-
-bool LoadFileContents(const char* filepath, std::vector<char>& buffer_out) {
-   std::ifstream is(filepath, std::ios::binary);
-
-   if (!is.is_open()) {
-      std::cerr << "Could not load file: " << filepath << '\n';
-      return false;
-   }
-
-   auto buffer = std::vector<char>(std::istreambuf_iterator<char>(is), std::istreambuf_iterator<char>());
-   buffer.push_back('\0');  // Null-terminate buffer
-   buffer_out.swap(buffer);
-
-   return true;
-}
-
-}  // namespace
-
 bool Application::LoadShaders() noexcept {
-   std::vector<char> vertex_src, fragment_src;
-
-   bool vert_load = LoadFileContents("shader/basic.vert", vertex_src);
-   bool frag_load = LoadFileContents("shader/basic.frag", fragment_src);
-
-   if (!vert_load || !frag_load) {
-      return false;
-   }
-
-   Shader new_shader;
-
-   bool shader_loaded = new_shader.LoadShaderProgram(vertex_src.data(), fragment_src.data());
+   bool shader_loaded = LoadShaderFromFiles(shader_program, "shader/basic.vert", "shader/basic.frag");
 
    if (shader_loaded) {
-      new_shader.Bind();
-      camera_mat_loc = new_shader.GetUniformLocation("u_camera_mat");
-      model_mat_loc = new_shader.GetUniformLocation("u_model_mat");
-      light_pos_loc = new_shader.GetUniformLocation("light_pos");
-      view_pos_loc = new_shader.GetUniformLocation("view_pos");
-      light_color_loc = new_shader.GetUniformLocation("light_color");
-      specular_strength_loc = new_shader.GetUniformLocation("specular_strength");
-      ambient_strength_loc = new_shader.GetUniformLocation("ambient_strength");
-      shininess_loc = new_shader.GetUniformLocation("shininess");
-      object_color_loc = new_shader.GetUniformLocation("object_color");
+      shader_program.Bind();
 
-      if (shader_program.IsLoaded()) {
-         shader_program.Destroy();
-      }
-
-      shader_program = new_shader;
+      camera_mat_loc = shader_program.GetUniformLocation("u_camera_mat");
+      model_mat_loc = shader_program.GetUniformLocation("u_model_mat");
+      light_pos_loc = shader_program.GetUniformLocation("light_pos");
+      view_pos_loc = shader_program.GetUniformLocation("view_pos");
+      light_color_loc = shader_program.GetUniformLocation("light_color");
+      specular_strength_loc = shader_program.GetUniformLocation("specular_strength");
+      ambient_strength_loc = shader_program.GetUniformLocation("ambient_strength");
+      shininess_loc = shader_program.GetUniformLocation("shininess");
+      object_color_loc = shader_program.GetUniformLocation("object_color");
 
       Shader::BindDefaultProgram();
    }

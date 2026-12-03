@@ -1,11 +1,13 @@
 #include "Shader.hpp"
 
 #include <cstdio>
+#include <fstream>
+#include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <iostream>
+#include <iterator>
+#include <utility>
 #include <vector>
-
-#include "glm/fwd.hpp"
 
 namespace orrery {
 
@@ -38,6 +40,18 @@ GLuint CompileShader(GLenum type, const char* source) noexcept {
 }
 
 }  // namespace
+
+Shader::Shader(Shader&& other) noexcept : m_program(std::exchange(other.m_program, 0)) {}
+
+Shader& Shader::operator=(Shader&& other) noexcept {
+   if (IsLoaded()) {
+      Destroy();
+   }
+
+   m_program = std::exchange(other.m_program, 0);
+
+   return *this;
+}
 
 // ======================== Lifecycle ========================
 
@@ -114,5 +128,47 @@ void Shader::SetUniform1f(UniformLocation location, float value) noexcept { glUn
 
 void Shader::Bind() noexcept { glUseProgram(m_program); }
 void Shader::BindDefaultProgram() noexcept { glUseProgram(0); }
+
+// ======================== Shader Loading ========================
+
+namespace {
+
+bool LoadFileContents(const char* filepath, std::vector<char>& buffer_out) {
+   std::ifstream is(filepath, std::ios::binary);
+
+   if (!is.is_open()) {
+      std::cerr << "Could not load file: " << filepath << '\n';
+      return false;
+   }
+
+   auto buffer = std::vector<char>(std::istreambuf_iterator<char>(is), std::istreambuf_iterator<char>());
+   buffer.push_back('\0');  // Null-terminate buffer
+   buffer_out.swap(buffer);
+
+   return true;
+}
+
+}  // namespace
+
+bool LoadShaderFromFiles(Shader& shader, const char* vertex_path, const char* fragment_path) noexcept {
+   std::vector<char> vertex_src, fragment_src;
+
+   bool vert_load = LoadFileContents(vertex_path, vertex_src);
+   bool frag_load = LoadFileContents(fragment_path, fragment_src);
+
+   if (!vert_load || !frag_load) {
+      return false;
+   }
+
+   Shader new_shader;
+
+   bool shader_loaded = new_shader.LoadShaderProgram(vertex_src.data(), fragment_src.data());
+
+   if (shader_loaded) {
+      shader = std::move(new_shader);
+   }
+
+   return shader_loaded;
+}
 
 }  // namespace orrery

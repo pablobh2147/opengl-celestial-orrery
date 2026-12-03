@@ -15,8 +15,11 @@ class Shader {
    Shader() = default;
    ~Shader() = default;
 
-   Shader(const Shader&) = default;
-   Shader& operator=(const Shader&) = default;
+   Shader(const Shader&) = delete;
+   Shader& operator=(const Shader&) = delete;
+
+   Shader(Shader&&) noexcept;
+   Shader& operator=(Shader&&) noexcept;
 
   public:
    // ======================== Lifecycle ========================
@@ -39,5 +42,9 @@ class Shader {
    void Bind() noexcept;
    static void BindDefaultProgram() noexcept;
 };
+
+// ======================== Shader Loading ========================
+
+bool LoadShaderFromFiles(Shader& shader, const char* vertex_path, const char* fragment_path) noexcept;
 
 }  // namespace orrery
