@@ -57,7 +57,7 @@ class Model {
 
 // ======================== ModelData Generation ========================
 
-ModelData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint32_t n, glm::vec3 albedo, bool remove_degenerate = false) noexcept;
+ModelData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint32_t n, glm::vec3 albedo, bool remove_degenerate = false, bool close_profile = false) noexcept;
 
 ModelData GenerateConeModelData(uint32_t segments, glm::vec3 albedo, float radius = 1.0F, float height = 1.0F);
 ModelData GenerateCylinderModelData(uint32_t segments, glm::vec3 albedo, float radius = 1.0F, float height = 1.0F);

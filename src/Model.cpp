@@ -4,12 +4,12 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <glm/geometric.hpp>
+#include <glm/glm.hpp>
+#include <limits>
 #include <numbers>
 #include <utility>
 #include <vector>
-
-#include "glm/fwd.hpp"
-#include "glm/geometric.hpp"
 
 namespace orrery {
 
@@ -97,7 +97,7 @@ Model Model::CreateModel(std::span<const Vertex> vertices, std::span<const uint3
 
 // ======================== ModelData Generation ========================
 
-ModelData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint32_t n, glm::vec3 albedo, bool remove_degenerate) noexcept {
+ModelData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint32_t n, glm::vec3 albedo, bool remove_degenerate, bool close_profile) noexcept {
    ModelData data;
 
    const double angle_step = 2.0 * std::numbers::pi / static_cast<double>(n);
@@ -126,18 +126,22 @@ ModelData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uin
    }
 
    // Generate indices
-   size_t indices_count = (generatrix.size() - 1) * n * 6ULL;
+   // A closed profile also connects its last point back to the first one
+   const size_t profile_edges = close_profile ? generatrix.size() : generatrix.size() - 1;
+   size_t indices_count = profile_edges * n * 6ULL;
    data.indices.reserve(indices_count);
 
    for (uint32_t i = 0; i < n; ++i) {
       uint32_t ring_idx = i * generatrix.size();
       uint32_t next_ring_idx = ((i + 1) % n) * generatrix.size();
 
-      for (uint32_t j = 0; j < generatrix.size() - 1; ++j) {
+      for (uint32_t j = 0; j < profile_edges; ++j) {
+         uint32_t next_j = (j + 1) % generatrix.size();
+
          uint32_t p0 = ring_idx + j;
-         uint32_t p1 = ring_idx + j + 1;
+         uint32_t p1 = ring_idx + next_j;
          uint32_t p2 = next_ring_idx + j;
-         uint32_t p3 = next_ring_idx + j + 1;
+         uint32_t p3 = next_ring_idx + next_j;
 
          // First triangle
          data.indices.push_back(p0);
@@ -181,11 +185,11 @@ ModelData GenerateCylinderModelData(uint32_t segments, glm::vec3 albedo, float r
 
 ModelData GenerateSphereModelData(uint32_t segments, glm::vec3 albedo, float radius) {
    std::vector<glm::vec2> generatrix;
-   generatrix.reserve(segments);
+   generatrix.reserve(segments + 1);
 
    const double angle_step = std::numbers::pi / static_cast<double>(segments);
 
-   for (uint32_t i = 0; i < segments; ++i) {
+   for (uint32_t i = 0; i <= segments; ++i) {
       const double angle = angle_step * static_cast<double>(i);
 
       const float x = static_cast<float>(radius * std::sin(angle));
@@ -212,7 +216,7 @@ ModelData GenerateTorusModelData(uint32_t major_segments, uint32_t minor_segment
       generatrix.emplace_back(x, y);
    }
 
-   return GenerateSurfaceOfRevolution(generatrix, major_segments, albedo, false);
+   return GenerateSurfaceOfRevolution(generatrix, major_segments, albedo, false, true);
 }
 
 void GenerateNormals(std::span<Vertex> vertices, std::span<const uint32_t> indices) noexcept {
@@ -230,10 +234,6 @@ void GenerateNormals(std::span<Vertex> vertices, std::span<const uint32_t> indic
       const uint32_t i1 = indices[i + 1];
       const uint32_t i2 = indices[i + 2];
 
-      face_count[i0] += 1;
-      face_count[i1] += 1;
-      face_count[i2] += 1;
-
       const glm::vec3 p0 = vertices[i0].position;
       const glm::vec3 p1 = vertices[i1].position;
       const glm::vec3 p2 = vertices[i2].position;
@@ -241,7 +241,17 @@ void GenerateNormals(std::span<Vertex> vertices, std::span<const uint32_t> indic
       const glm::vec3 e0 = p1 - p0;
       const glm::vec3 e1 = p2 - p0;
 
-      const glm::vec3 face_normal = glm::normalize(glm::cross(e0, e1));
+      const glm::vec3 cross = glm::cross(e0, e1);
+      const float cross_length = glm::length(cross);
+
+      // Degenerate triangles have no normal
+      if (cross_length < std::numeric_limits<float>::epsilon()) continue;
+
+      const glm::vec3 face_normal = cross / cross_length;
+
+      face_count[i0] += 1;
+      face_count[i1] += 1;
+      face_count[i2] += 1;
 
       vertices[i0].normal += face_normal;
       vertices[i1].normal += face_normal;
