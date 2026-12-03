@@ -67,7 +67,7 @@ class Application {
    Starfield m_starfield;
 
    // Shaders
-   Shader shader_program;
+   Shader m_shader;
    UniformLocation camera_mat_loc;
    UniformLocation model_mat_loc;
    UniformLocation light_pos_loc;

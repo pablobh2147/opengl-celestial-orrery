@@ -54,21 +54,21 @@ constexpr int SUN = 0;
 
 constexpr std::array<CelestialBody, 17> SOLAR_SYSTEM = {
     CelestialBody {.radius = 1.0f,  .orbit_radius = 0.0f,  .orbit_speed = 0.0f,  .color = {1.0f, 0.8f, 0.2f},    .parent = NO_PARENT}, // 0: Sun
-    CelestialBody {.radius = 0.12f, .orbit_radius = 1.6f,  .orbit_speed = 1.6f,  .color = {0.6f, 0.55f, 0.5f},   .parent = SUN      }, // 1: Mercury
-    CelestialBody {.radius = 0.18f, .orbit_radius = 2.2f,  .orbit_speed = 1.2f,  .color = {0.9f, 0.75f, 0.45f},  .parent = SUN      }, // 2: Venus
-    CelestialBody {.radius = 0.2f,  .orbit_radius = 3.0f,  .orbit_speed = 1.0f,  .color = {0.2f, 0.45f, 0.9f},   .parent = SUN      }, // 3: Earth
+    CelestialBody {.radius = 0.12f, .orbit_radius = 1.9f,  .orbit_speed = 1.6f,  .color = {0.6f, 0.55f, 0.5f},   .parent = SUN      }, // 1: Mercury
+    CelestialBody {.radius = 0.18f, .orbit_radius = 2.6f,  .orbit_speed = 1.2f,  .color = {0.9f, 0.75f, 0.45f},  .parent = SUN      }, // 2: Venus
+    CelestialBody {.radius = 0.2f,  .orbit_radius = 3.6f,  .orbit_speed = 1.0f,  .color = {0.2f, 0.45f, 0.9f},   .parent = SUN      }, // 3: Earth
     CelestialBody {.radius = 0.06f, .orbit_radius = 0.4f,  .orbit_speed = 4.0f,  .color = {0.75f, 0.75f, 0.75f}, .parent = 3        }, // 4: Moon
-    CelestialBody {.radius = 0.15f, .orbit_radius = 3.9f,  .orbit_speed = 0.8f,  .color = {0.85f, 0.35f, 0.2f},  .parent = SUN      }, // 5: Mars
+    CelestialBody {.radius = 0.15f, .orbit_radius = 4.7f,  .orbit_speed = 0.8f,  .color = {0.85f, 0.35f, 0.2f},  .parent = SUN      }, // 5: Mars
     CelestialBody {.radius = 0.04f, .orbit_radius = 0.26f, .orbit_speed = 5.0f,  .color = {0.55f, 0.45f, 0.4f},  .parent = 5        }, // 6: Phobos
-    CelestialBody {.radius = 0.55f, .orbit_radius = 5.6f,  .orbit_speed = 0.45f, .color = {0.8f, 0.6f, 0.4f},    .parent = SUN      }, // 7: Jupiter
+    CelestialBody {.radius = 0.55f, .orbit_radius = 6.7f,  .orbit_speed = 0.45f, .color = {0.8f, 0.6f, 0.4f},    .parent = SUN      }, // 7: Jupiter
     CelestialBody {.radius = 0.06f, .orbit_radius = 0.75f, .orbit_speed = 3.5f,  .color = {0.95f, 0.85f, 0.4f},  .parent = 7        }, // 8: Io
     CelestialBody {.radius = 0.05f, .orbit_radius = 0.95f, .orbit_speed = 2.6f,  .color = {0.85f, 0.8f, 0.7f},   .parent = 7        }, // 9: Europa
     CelestialBody {.radius = 0.08f, .orbit_radius = 1.15f, .orbit_speed = 1.8f,  .color = {0.6f, 0.55f, 0.5f},   .parent = 7        }, // 10: Ganymede
-    CelestialBody {.radius = 0.45f, .orbit_radius = 7.9f,  .orbit_speed = 0.33f, .color = {0.9f, 0.8f, 0.55f},   .parent = SUN      }, // 11: Saturn
+    CelestialBody {.radius = 0.45f, .orbit_radius = 9.5f,  .orbit_speed = 0.33f, .color = {0.9f, 0.8f, 0.55f},   .parent = SUN      }, // 11: Saturn
     CelestialBody {.radius = 0.08f, .orbit_radius = 0.8f,  .orbit_speed = 2.0f,  .color = {0.9f, 0.65f, 0.3f},   .parent = 11       }, // 12: Titan
-    CelestialBody {.radius = 0.3f,  .orbit_radius = 9.5f,  .orbit_speed = 0.23f, .color = {0.55f, 0.85f, 0.9f},  .parent = SUN      }, // 13: Uranus
+    CelestialBody {.radius = 0.3f,  .orbit_radius = 11.4f, .orbit_speed = 0.23f, .color = {0.55f, 0.85f, 0.9f},  .parent = SUN      }, // 13: Uranus
     CelestialBody {.radius = 0.05f, .orbit_radius = 0.5f,  .orbit_speed = 2.4f,  .color = {0.7f, 0.7f, 0.7f},    .parent = 13       }, // 14: Titania
-    CelestialBody {.radius = 0.28f, .orbit_radius = 10.8f, .orbit_speed = 0.18f, .color = {0.25f, 0.35f, 0.9f},  .parent = SUN      }, // 15: Neptune
+    CelestialBody {.radius = 0.28f, .orbit_radius = 13.0f, .orbit_speed = 0.18f, .color = {0.25f, 0.35f, 0.9f},  .parent = SUN      }, // 15: Neptune
     CelestialBody {.radius = 0.06f, .orbit_radius = 0.5f,  .orbit_speed = -2.2f, .color = {0.8f, 0.7f, 0.7f},    .parent = 15       }, // 16: Triton
 };
 
@@ -226,20 +226,20 @@ void Application::Update(float dt) {
 // ======================== Rendering ========================
 
 bool Application::LoadShaders() noexcept {
-   bool shader_loaded = LoadShaderFromFiles(shader_program, "shader/basic.vert", "shader/basic.frag");
+   bool shader_loaded = LoadShaderFromFiles(m_shader, "shader/basic.vert", "shader/basic.frag");
 
    if (shader_loaded) {
-      shader_program.Bind();
+      m_shader.Bind();
 
-      camera_mat_loc = shader_program.GetUniformLocation("u_camera_mat");
-      model_mat_loc = shader_program.GetUniformLocation("u_model_mat");
-      light_pos_loc = shader_program.GetUniformLocation("light_pos");
-      view_pos_loc = shader_program.GetUniformLocation("view_pos");
-      light_color_loc = shader_program.GetUniformLocation("light_color");
-      specular_strength_loc = shader_program.GetUniformLocation("specular_strength");
-      ambient_strength_loc = shader_program.GetUniformLocation("ambient_strength");
-      shininess_loc = shader_program.GetUniformLocation("shininess");
-      object_color_loc = shader_program.GetUniformLocation("object_color");
+      camera_mat_loc = m_shader.GetUniformLocation("u_camera_mat");
+      model_mat_loc = m_shader.GetUniformLocation("u_model_mat");
+      light_pos_loc = m_shader.GetUniformLocation("light_pos");
+      view_pos_loc = m_shader.GetUniformLocation("view_pos");
+      light_color_loc = m_shader.GetUniformLocation("light_color");
+      specular_strength_loc = m_shader.GetUniformLocation("specular_strength");
+      ambient_strength_loc = m_shader.GetUniformLocation("ambient_strength");
+      shininess_loc = m_shader.GetUniformLocation("shininess");
+      object_color_loc = m_shader.GetUniformLocation("object_color");
 
       Shader::BindDefaultProgram();
    }
@@ -302,11 +302,11 @@ void Application::Render() {
    // debug::DrawGrid(20, 1.0f);
    // debug::DrawAxes(3.0f);
 
-   shader_program.Bind();
-   shader_program.SetUniformMat4f(camera_mat_loc, proj_view);
-   shader_program.SetUniformVec3f(view_pos_loc, m_camera.GetPosition());
-   shader_program.SetUniformVec3f(light_color_loc, LIGHT_COLOR);
-   shader_program.SetUniform1f(shininess_loc, SHININESS);
+   m_shader.Bind();
+   m_shader.SetUniformMat4f(camera_mat_loc, proj_view);
+   m_shader.SetUniformVec3f(view_pos_loc, m_camera.GetPosition());
+   m_shader.SetUniformVec3f(light_color_loc, LIGHT_COLOR);
+   m_shader.SetUniform1f(shininess_loc, SHININESS);
 
    DrawSolarSystem();
 
@@ -331,22 +331,22 @@ void Application::DrawSolarSystem() {
       debug::DrawCircle(center, body.orbit_radius, ORBIT_COLOR);
    }
 
-   shader_program.Bind();
-   shader_program.SetUniformVec3f(light_pos_loc, positions[SUN]);
+   m_shader.Bind();
+   m_shader.SetUniformVec3f(light_pos_loc, positions[SUN]);
 
    for (std::size_t i = 0; i < SOLAR_SYSTEM.size(); ++i) {
       const CelestialBody& body = SOLAR_SYSTEM[i];
 
       // The light is inside the sun, so it is drawn at full brightness instead of being lit.
       const bool is_sun = i == SUN;
-      shader_program.SetUniform1f(ambient_strength_loc, is_sun ? 1.0f : AMBIENT_STRENGTH);
-      shader_program.SetUniform1f(specular_strength_loc, is_sun ? 0.0f : PLANET_SPECULAR_STRENGTH);
+      m_shader.SetUniform1f(ambient_strength_loc, is_sun ? 1.0f : AMBIENT_STRENGTH);
+      m_shader.SetUniform1f(specular_strength_loc, is_sun ? 0.0f : PLANET_SPECULAR_STRENGTH);
 
       const glm::mat4 translation = glm::translate(glm::mat4 {1.0f}, positions[i]);
       const glm::mat4 model = glm::scale(translation, glm::vec3 {body.radius});
 
-      shader_program.SetUniformMat4f(model_mat_loc, model);
-      shader_program.SetUniformVec3f(object_color_loc, body.color);
+      m_shader.SetUniformMat4f(model_mat_loc, model);
+      m_shader.SetUniformVec3f(object_color_loc, body.color);
       sphere_model.Render(GL_TRIANGLES);
    }
 }
@@ -368,20 +368,20 @@ void Application::DrawTestShapes() {
    const glm::mat4 spin_3 = glm::rotate(glm::mat4 {1.0f}, m_time * 0.9f, glm::vec3 {0.5f, 0.0f, 0.7f});
    const glm::mat4 model_3 = orbit_3 * offset_3 * spin_3;
 
-   shader_program.SetUniformVec3f(light_pos_loc, LIGHT_POS);
-   shader_program.SetUniform1f(ambient_strength_loc, AMBIENT_STRENGTH);
-   shader_program.SetUniform1f(specular_strength_loc, SPECULAR_STRENGTH);
+   m_shader.SetUniformVec3f(light_pos_loc, LIGHT_POS);
+   m_shader.SetUniform1f(ambient_strength_loc, AMBIENT_STRENGTH);
+   m_shader.SetUniform1f(specular_strength_loc, SPECULAR_STRENGTH);
 
-   shader_program.SetUniformMat4f(model_mat_loc, model_1);
-   shader_program.SetUniformVec3f(object_color_loc, CYLINDER_COLOR);
+   m_shader.SetUniformMat4f(model_mat_loc, model_1);
+   m_shader.SetUniformVec3f(object_color_loc, CYLINDER_COLOR);
    cylinder_model.Render(GL_TRIANGLES);
 
-   shader_program.SetUniformMat4f(model_mat_loc, model_2);
-   shader_program.SetUniformVec3f(object_color_loc, TORUS_COLOR);
+   m_shader.SetUniformMat4f(model_mat_loc, model_2);
+   m_shader.SetUniformVec3f(object_color_loc, TORUS_COLOR);
    torus_model.Render(GL_TRIANGLES);
 
-   shader_program.SetUniformMat4f(model_mat_loc, model_3);
-   shader_program.SetUniformVec3f(object_color_loc, SPHERE_COLOR);
+   m_shader.SetUniformMat4f(model_mat_loc, model_3);
+   m_shader.SetUniformVec3f(object_color_loc, SPHERE_COLOR);
    sphere_model.Render(GL_TRIANGLES);
 }
 
