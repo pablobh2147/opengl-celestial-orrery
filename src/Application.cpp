@@ -4,13 +4,20 @@
 // GLFW must be included after glad
 #include <GLFW/glfw3.h>
 
+#include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
+#include <fstream>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
+#include <iostream>
+#include <iterator>
+#include <vector>
 
 #include "DebugDraw.hpp"
+#include "Model.hpp"
 
 namespace orrery {
 
@@ -24,6 +31,15 @@ constexpr float KEY_ORBIT_SPEED = 90.0f;    // degrees per second
 constexpr float MOUSE_ORBIT_SPEED = 0.25f;  // degrees per pixel
 constexpr float KEY_ZOOM_SPEED = 2.0f;      // zoom factor per second
 constexpr float SCROLL_ZOOM_STEP = 0.9f;    // zoom factor per scroll notch
+
+constexpr std::array<Vertex, 4> model_vertices = {
+    Vertex{.position = {0, 0, 0}, .albedo = {1, 0, 0}, .normal = {}, .uv = {}},
+    Vertex{.position = {1, 0, 0}, .albedo = {1, 0, 0}, .normal = {}, .uv = {}},
+    Vertex{.position = {0, 1, 0}, .albedo = {1, 0, 0}, .normal = {}, .uv = {}},
+    Vertex{.position = {1, 1, 0}, .albedo = {1, 0, 0}, .normal = {}, .uv = {}},
+};
+
+constexpr std::array<uint32_t, 6> model_indices = {0, 1, 2, 3, 2, 1};
 
 }  // namespace
 
@@ -65,10 +81,16 @@ bool Application::Initialize() {
 
    glEnable(GL_DEPTH_TEST);
 
-   return true;
+   test_model = Model::CreateModel(model_vertices, model_indices);
+
+   bool shaders_loaded = LoadShaders();
+
+   return shaders_loaded;
 }
 
 void Application::Shutdown() {
+   test_model.Destroy();
+
    if (m_window) {
       glfwDestroyWindow(m_window);
       m_window = nullptr;
@@ -96,11 +118,11 @@ void Application::Run() {
 // ======================== Input Processing ========================
 
 void Application::ProcessInput(float dt) {
-   if (glfwGetKey(m_window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
+   auto down = [this](int key) { return glfwGetKey(m_window, key) == GLFW_PRESS; };
+
+   if (down(GLFW_KEY_ESCAPE)) {
       glfwSetWindowShouldClose(m_window, GLFW_TRUE);
    }
-
-   auto down = [this](int key) { return glfwGetKey(m_window, key) == GLFW_PRESS; };
 
    // Keyboard orbit: A/D or Left/Right = yaw, W/S or Up/Down = pitch
    float yaw = 0.0f, pitch = 0.0f;
@@ -137,11 +159,42 @@ void Application::ProcessInput(float dt) {
 
 // ======================== State Update ========================
 
-void Application::Update(float dt) {
-   m_time += dt;
-}
+void Application::Update(float dt) { m_time += dt; }
 
 // ======================== Rendering ========================
+
+namespace {
+
+bool LoadFileContents(const char* filepath, std::vector<char>& buffer_out) {
+   std::ifstream is(filepath, std::ios::binary);
+
+   if (!is.is_open()) {
+      std::cerr << "Could not load file: " << filepath << '\n';
+      return false;
+   }
+
+   auto buffer = std::vector<char>(std::istreambuf_iterator<char>(is), std::istreambuf_iterator<char>());
+   buffer.push_back('\0');  // Null-terminate buffer
+   buffer_out.swap(buffer);
+
+   return true;
+}
+
+}  // namespace
+
+bool Application::LoadShaders() noexcept {
+   std::vector<char> vertex_src, fragment_src;
+
+   bool vert_load = LoadFileContents("shader/basic.vert", vertex_src);
+   bool frag_load = LoadFileContents("shader/basic.frag", fragment_src);
+
+   if (!vert_load || !frag_load) {
+      return false;
+   }
+
+   bool shader_loaded = shader_program.LoadShaderProgram(vertex_src.data(), fragment_src.data());
+   return shader_loaded;
+}
 
 void Application::Render() {
    glClearColor(0.02f, 0.02f, 0.06f, 1.0f);
@@ -172,6 +225,10 @@ void Application::Render() {
    glMultMatrixf(glm::value_ptr(model));  // modelview = view * model
    debug::DrawAxes(1.0f);
    glPopMatrix();
+
+   shader_program.Bind();
+   test_model.Render(GL_TRIANGLES);
+   glUseProgram(0);
 }
 
 void Application::OnFramebufferResize(int width, int height) {

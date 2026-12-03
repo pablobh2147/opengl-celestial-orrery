@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Camera.hpp"
+#include "Model.hpp"
+#include "Shader.hpp"
 #include "glm/fwd.hpp"
 
 struct GLFWwindow;
@@ -35,6 +37,8 @@ class Application {
    // ======================== Rendering ========================
 
   private:
+   bool LoadShaders() noexcept;
+
    void Render();
 
    void OnFramebufferResize(int width, int height);
@@ -49,6 +53,10 @@ class Application {
   private:
    GLFWwindow* m_window = nullptr;
    Camera m_camera;
+
+   // Models
+   Model test_model;
+   Shader shader_program;
 
    // Input state
    double m_last_mouse_x = 0.0;
