@@ -7,7 +7,6 @@ const int SHADING_MODE_FLAT_COLORED = 3;
 const int SHADING_MODE_GOURAUD = 4;
 const int SHADING_MODE_PHONG = 5;
 
-in vec3 v_albedo;
 in vec3 v_frag_pos;
 in vec3 v_normal;
 in vec3 v_gouraud_color;

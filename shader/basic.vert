@@ -3,8 +3,7 @@
 const int SHADING_MODE_GOURAUD = 4;
 
 layout(location = 0) in vec3 a_pos;
-layout(location = 1) in vec3 a_albedo;
-layout(location = 2) in vec3 a_normal;
+layout(location = 1) in vec3 a_normal;
 
 uniform mat4 u_camera_mat;
 uniform mat4 u_model_mat;
@@ -19,7 +18,6 @@ uniform vec3 object_color;
 uniform int shading_mode;
 const float u_ambient = 0.1;
 
-out vec3 v_albedo;
 out vec3 v_frag_pos;
 out vec3 v_normal;
 out vec3 v_gouraud_color;
@@ -48,7 +46,6 @@ vec3 gouraud_lighting(vec3 position, vec3 normal) {
 void main() {
    vec4 frag_pos = u_model_mat * vec4(a_pos, 1.0);
 
-   v_albedo = a_albedo;
    v_frag_pos = frag_pos.xyz;
    v_normal = mat3(transpose(inverse(u_model_mat))) * a_normal;
    gl_Position = u_camera_mat * frag_pos;

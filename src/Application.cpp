@@ -31,10 +31,10 @@ constexpr float KEY_ZOOM_SPEED = 2.0f;      // zoom factor per second
 constexpr float SCROLL_ZOOM_STEP = 0.9f;    // zoom factor per scroll notch
 
 constexpr std::array<Vertex, 4> MESH_VERTICES = {
-    Vertex {.position = {0, 0, 0}, .albedo = {1, 0, 0}, .normal = {}, .uv = {}},
-    Vertex {.position = {1, 0, 0}, .albedo = {0, 1, 0}, .normal = {}, .uv = {}},
-    Vertex {.position = {0, 1, 0}, .albedo = {0, 0, 1}, .normal = {}, .uv = {}},
-    Vertex {.position = {1, 1, 0}, .albedo = {1, 1, 1}, .normal = {}, .uv = {}},
+    Vertex {.position = {0, 0, 0}, .normal = {}, .uv = {}},
+    Vertex {.position = {1, 0, 0}, .normal = {}, .uv = {}},
+    Vertex {.position = {0, 1, 0}, .normal = {}, .uv = {}},
+    Vertex {.position = {1, 1, 0}, .normal = {}, .uv = {}},
 };
 
 constexpr std::array<uint32_t, 6> MESH_INDICES = {0, 1, 2, 3, 2, 1};
@@ -223,32 +223,32 @@ void Application::LoadMeshes() noexcept {
    m_test_mesh = Mesh::CreateMesh(MESH_VERTICES, MESH_INDICES);
 
    {
-      MeshData data = GenerateCylinderMeshData(20, glm::vec3 {1, 1, 0});
+      MeshData data = GenerateCylinderMeshData(20);
       GenerateNormals(data);
       m_cylinder_mesh = Mesh::CreateMesh(data);
    }
 
    {
-      MeshData data = GenerateTorusMeshData(50, 25, glm::vec3 {1, 1, 0}, 1.0F, 0.5F);
+      MeshData data = GenerateTorusMeshData(50, 25, 1.0F, 0.5F);
       GenerateNormals(data);
       m_torus_mesh = Mesh::CreateMesh(data);
    }
 
    {
-      MeshData data = GenerateConeMeshData(20, glm::vec3 {0, 1, 0});
+      MeshData data = GenerateConeMeshData(20);
       GenerateNormals(data);
       m_cone_mesh = Mesh::CreateMesh(data);
    }
 
    {
-      MeshData data = GenerateSphereMeshData(50, glm::vec3(1, 0, 1));
+      MeshData data = GenerateSphereMeshData(50);
       GenerateNormals(data);
       m_sphere_mesh = Mesh::CreateMesh(data);
    }
 
    {
       MeshData data;
-      if (LoadPlyMeshData(data, "models/beethoven.ply", glm::vec3 {})) {
+      if (LoadPlyMeshData(data, "models/beethoven.ply")) {
          GenerateNormals(data);
          m_beethoven_mesh = Mesh::CreateMesh(data);
       }

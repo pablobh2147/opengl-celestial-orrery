@@ -87,12 +87,10 @@ Mesh Mesh::CreateMesh(std::span<const Vertex> vertices, std::span<const uint32_t
 
    // Define attrib pointers
    glVertexAttribPointer(POSITION_LOCATION, decltype(Vertex::position)::length(), GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*) offsetof(Vertex, position));
-   glVertexAttribPointer(ALBEDO_LOCATION, decltype(Vertex::albedo)::length(), GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*) offsetof(Vertex, albedo));
    glVertexAttribPointer(NORMAL_LOCATION, decltype(Vertex::normal)::length(), GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*) offsetof(Vertex, normal));
    glVertexAttribPointer(UV_LOCATION, decltype(Vertex::uv)::length(), GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*) offsetof(Vertex, uv));
 
    glEnableVertexAttribArray(POSITION_LOCATION);
-   glEnableVertexAttribArray(ALBEDO_LOCATION);
    glEnableVertexAttribArray(NORMAL_LOCATION);
    glEnableVertexAttribArray(UV_LOCATION);
 
@@ -101,7 +99,7 @@ Mesh Mesh::CreateMesh(std::span<const Vertex> vertices, std::span<const uint32_t
 
 // ======================== MeshData Generation ========================
 
-MeshData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint32_t n, glm::vec3 albedo, bool remove_degenerate, bool close_profile) noexcept {
+MeshData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint32_t n, bool remove_degenerate, bool close_profile) noexcept {
    MeshData data;
 
    const double angle_step = 2.0 * std::numbers::pi / static_cast<double>(n);
@@ -122,7 +120,6 @@ MeshData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint
 
          data.vertices.push_back(Vertex {
              .position = {x, y, z},
-             .albedo = albedo,
              .normal = {0, 0, 0},
              .uv = {0, 0}
          });
@@ -162,7 +159,7 @@ MeshData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint
    return data;
 }
 
-MeshData GenerateConeMeshData(uint32_t segments, glm::vec3 albedo, float radius, float height) {
+MeshData GenerateConeMeshData(uint32_t segments, float radius, float height) {
    float half_height = height / 2.0F;
 
    std::array<glm::vec2, 3> generatrix = {
@@ -171,10 +168,10 @@ MeshData GenerateConeMeshData(uint32_t segments, glm::vec3 albedo, float radius,
        glm::vec2 {0.0F,   half_height },
    };
 
-   return GenerateSurfaceOfRevolution(generatrix, segments, albedo, true);
+   return GenerateSurfaceOfRevolution(generatrix, segments, true);
 }
 
-MeshData GenerateCylinderMeshData(uint32_t segments, glm::vec3 albedo, float radius, float height) {
+MeshData GenerateCylinderMeshData(uint32_t segments, float radius, float height) {
    float half_height = height / 2.0F;
 
    std::array<glm::vec2, 4> generatrix = {
@@ -184,10 +181,10 @@ MeshData GenerateCylinderMeshData(uint32_t segments, glm::vec3 albedo, float rad
        glm::vec2 {0.0F,   half_height },
    };
 
-   return GenerateSurfaceOfRevolution(generatrix, segments, albedo, true);
+   return GenerateSurfaceOfRevolution(generatrix, segments, true);
 }
 
-MeshData GenerateSphereMeshData(uint32_t segments, glm::vec3 albedo, float radius) {
+MeshData GenerateSphereMeshData(uint32_t segments, float radius) {
    std::vector<glm::vec2> generatrix;
    generatrix.reserve(segments + 1);
 
@@ -202,10 +199,10 @@ MeshData GenerateSphereMeshData(uint32_t segments, glm::vec3 albedo, float radiu
       generatrix.emplace_back(x, y);
    }
 
-   return GenerateSurfaceOfRevolution(generatrix, segments, albedo, true);
+   return GenerateSurfaceOfRevolution(generatrix, segments, true);
 }
 
-MeshData GenerateTorusMeshData(uint32_t major_segments, uint32_t minor_segments, glm::vec3 albedo, float major_radius, float minor_radius) {
+MeshData GenerateTorusMeshData(uint32_t major_segments, uint32_t minor_segments, float major_radius, float minor_radius) {
    std::vector<glm::vec2> generatrix;
    generatrix.reserve(minor_segments);
 
@@ -220,10 +217,10 @@ MeshData GenerateTorusMeshData(uint32_t major_segments, uint32_t minor_segments,
       generatrix.emplace_back(x, y);
    }
 
-   return GenerateSurfaceOfRevolution(generatrix, major_segments, albedo, false, true);
+   return GenerateSurfaceOfRevolution(generatrix, major_segments, false, true);
 }
 
-bool LoadPlyMeshData(MeshData& mesh_data, const char* filepath, glm::vec3 albedo) {
+bool LoadPlyMeshData(MeshData& mesh_data, const char* filepath) {
    std::vector<float> coordinates;
    std::vector<uint32_t> indices;
 
@@ -262,7 +259,6 @@ bool LoadPlyMeshData(MeshData& mesh_data, const char* filepath, glm::vec3 albedo
    for (size_t i = 0; i < coordinates.size(); i += 3) {
       data.vertices.push_back(Vertex {
           .position = {coordinates[i], coordinates[i + 1], coordinates[i + 2]},
-          .albedo = albedo,
           .normal = {0, 0, 0},
           .uv = {0, 0}
       });
