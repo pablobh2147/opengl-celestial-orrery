@@ -1,5 +1,11 @@
 #version 330 core
 
+const int SHADING_MODE_SOLID = 0;
+const int SHADING_MODE_CHESS = 1;
+const int SHADING_MODE_FLAT = 2;
+const int SHADING_MODE_GOURAUD = 3;
+const int SHADING_MODE_PHONG = 4;
+
 in vec3 v_albedo;
 in vec3 v_frag_pos;
 in vec3 v_normal;
@@ -14,34 +20,60 @@ uniform float ambient_strength;
 uniform float shininess;
 uniform vec3 object_color;
 uniform int shading_mode;
+const float u_ambient = 0.1;
+
+vec3 mode_solid() {
+   return object_color;
+}
+
+vec3 mode_chess() {
+   return gl_PrimitiveID % 2 == 0 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+}
+
+vec3 mode_flat() {
+   vec3 normal = normalize(cross(dFdx(v_frag_pos), dFdy(v_frag_pos)));
+   float diff = max(dot(normal, normalize(light_pos - v_frag_pos)), u_ambient);
+   return diff * light_color;
+}
+
+vec3 mode_phong() {
+   vec3 normal = normalize(cross(dFdx(v_frag_pos), dFdy(v_frag_pos)));
+   vec3 light_dir = normalize(light_pos - v_frag_pos);
+   vec3 view_dir = normalize(view_pos - v_frag_pos);
+
+   // Ambient
+   vec3 ambient = ambient_strength * light_color;
+
+   // Diffuse
+   float diff = max(dot(normal, light_dir), u_ambient);
+   vec3 diffuse = diff * light_color;
+
+   // Specular
+   vec3 reflect_dir = reflect(-light_dir, normal);
+   float spec = pow(max(dot(view_dir, reflect_dir), 0.0), shininess);
+   vec3 specular = specular_strength * spec * light_color;
+
+   // Result
+   return (ambient + diffuse + specular) * object_color;
+}
 
 void main() {
-   // Flat shading: the face normal comes from the screen-space derivatives of the position
-   // vec3 normal = normalize(cross(dFdx(v_frag_pos), dFdy(v_frag_pos)));
-
    vec3 result;
 
-   if (shading_mode == 1) {
-      vec3 normal = normalize(v_normal);
-      vec3 light_dir = normalize(light_pos - v_frag_pos);
-      vec3 view_dir = normalize(view_pos - v_frag_pos);
-
-      // Ambient
-      vec3 ambient = ambient_strength * light_color;
-
-      // Diffuse
-      float diff = max(dot(normal, light_dir), 0.0);
-      vec3 diffuse = diff * light_color;
-
-      // Specular
-      vec3 reflect_dir = reflect(-light_dir, normal);
-      float spec = pow(max(dot(view_dir, reflect_dir), 0.0), shininess);
-      vec3 specular = specular_strength * spec * light_color;
-      
-      // Result
-      result = (ambient + diffuse + specular) * object_color;
-   } else {
-      result = object_color;
+   switch (shading_mode) {
+   case SHADING_MODE_CHESS:
+      result = mode_chess();
+      break;
+   case SHADING_MODE_FLAT:
+      result = mode_flat();
+      break;
+   case SHADING_MODE_PHONG:
+      result = mode_phong();
+      break;
+   case SHADING_MODE_SOLID:
+   default:
+      result = mode_solid();
+      break;
    }
 
    frag_color = vec4(result, 1.0);

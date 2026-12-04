@@ -53,12 +53,12 @@ void Model::Destroy() noexcept {
    }
 }
 
-void Model::Render(GLint mode) noexcept {
+void Model::Render(GLint mode) const noexcept {
    glBindVertexArray(vao);
    glDrawElements(mode, element_count, GL_UNSIGNED_INT, (void*) 0);
 }
 
-void Model::RenderVertices() noexcept {
+void Model::RenderVertices() const noexcept {
    glBindVertexArray(vao);
    glDrawArrays(GL_POINTS, 0, vertex_count);
 }

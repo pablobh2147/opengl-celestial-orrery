@@ -45,8 +45,8 @@ class Model {
    Model(Model&&) noexcept;
    Model& operator=(Model&&) noexcept;
 
-   void Render(GLint mode) noexcept;
-   void RenderVertices() noexcept;
+   void Render(GLint mode) const noexcept;
+   void RenderVertices() const noexcept;
 
    void Destroy() noexcept;
 

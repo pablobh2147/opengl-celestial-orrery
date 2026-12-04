@@ -2,7 +2,7 @@
 
 #include "Camera.hpp"
 #include "Model.hpp"
-#include "Shader.hpp"
+#include "Renderer.hpp"
 #include "Starfield.hpp"
 #include "glm/fwd.hpp"
 
@@ -42,9 +42,6 @@ class Application {
    void LoadModels() noexcept;
 
    void Render();
-   void DrawSolarSystem();
-   void DrawTestShapes();
-   void DrawBeethoven();
 
    void OnFramebufferResize(int width, int height);
 
@@ -69,17 +66,7 @@ class Application {
    Starfield m_starfield;
 
    // Shaders
-   Shader m_shader;
-   UniformLocation camera_mat_loc;
-   UniformLocation model_mat_loc;
-   UniformLocation light_pos_loc;
-   UniformLocation view_pos_loc;
-   UniformLocation light_color_loc;
-   UniformLocation specular_strength_loc;
-   UniformLocation ambient_strength_loc;
-   UniformLocation shininess_loc;
-   UniformLocation object_color_loc;
-   UniformLocation shading_mode_loc;
+   Renderer m_renderer;
 
    // Input state
    double m_last_mouse_x = 0.0;
