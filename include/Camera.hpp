@@ -8,15 +8,18 @@ namespace orrery {
 
 class Camera {
   public:
-   void Orbit(float delta_yaw, float delta_pitch);
-   void Zoom(float factor);  // < 1 moves closer, > 1 moves away
-   void SetAspect(float aspect);
+   void Orbit(float delta_yaw, float delta_pitch) noexcept;
+   void Zoom(float factor) noexcept;
+   void SetAspect(float aspect) noexcept;
 
-   glm::vec3 GetPosition() const;
-   glm::mat4 GetViewMatrix() const;
-   glm::mat4 GetProjectionMatrix() const;
+   glm::vec3 GetPosition() const noexcept;
+   glm::mat4 GetViewMatrix() const noexcept;
+   glm::mat4 GetProjectionMatrix() const noexcept;
+   glm::mat4 GetPerspectiveMatrix() const noexcept;
+   glm::mat4 GetOrthoMatrix() const noexcept;
 
    void SetTarget(const glm::vec3& target) noexcept { m_target = target; }
+   void SetOrtho(bool ortho) noexcept { m_ortho = ortho; }
 
   private:
    glm::vec3 m_target {0.0f};
@@ -28,6 +31,7 @@ class Camera {
    float m_aspect = 16.0f / 9.0f;
    float m_near = 0.1f;
    float m_far = 1000.0f;
+   bool m_ortho = false;
 };
 
 }  // namespace orrery

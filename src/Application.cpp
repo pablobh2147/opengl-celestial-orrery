@@ -49,8 +49,8 @@ constexpr Transform BEETHOVEN_TRANSFORM = {
 constexpr Color GEAR_COLOR {0.8f, 0.6f, 0.25f};
 constexpr Transform GEAR_TRANSFORM = {
     .position = {0.0f, 2.5f, -4.0f},
-    .euler_angles = {0.0f, 0.0f, 0.0f},
-    .scale = {1.0f, 1.0f, 1.0f},
+    .euler_angles = {0.0f, 0.0f, 0.0f },
+    .scale = {1.0f, 1.0f, 1.0f },
 };
 
 }  // namespace
@@ -208,6 +208,9 @@ void Application::ProcessInput(float dt) {
    } else {
       prev_pressed = false;
    }
+
+   if (down(GLFW_KEY_V)) m_camera.SetOrtho(true);
+   if (down(GLFW_KEY_C)) m_camera.SetOrtho(false);
 }
 
 // ======================== State Update ========================
@@ -290,8 +293,7 @@ void Application::Render() {
    debug::DrawGrid(20, 1.0f);
    debug::DrawAxes(3.0f);
 
-   // Dropping the view's translation keeps the stars centered on the camera
-   m_starfield.Render(projection * glm::mat4 {glm::mat3 {view}}, m_time);
+   m_starfield.Render(m_camera.GetPerspectiveMatrix() * glm::mat4 {glm::mat3 {view}}, m_time);
 
    m_renderer.SetCamera(m_camera);
 
