@@ -67,7 +67,7 @@ class Application {
 
    // Shaders
    Renderer m_renderer;
-   uint32_t m_shading_mode;
+   uint32_t m_shading_mode = 0;
 
    // Input state
    double m_last_mouse_x = 0.0;

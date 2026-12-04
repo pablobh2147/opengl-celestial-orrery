@@ -19,9 +19,12 @@ enum class ShadingMode : int32_t {
    Solid = 0,
    Chess = 1,
    Flat = 2,
-   Gouraud = 3,
-   Phong = 4,
+   FlatColored = 3,
+   Gouraud = 4,
+   Phong = 5,
 };
+
+inline constexpr int32_t SHADING_MODE_COUNT = 6;
 
 struct Transform {
    glm::vec3 position;

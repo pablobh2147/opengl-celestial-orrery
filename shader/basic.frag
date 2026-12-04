@@ -3,12 +3,14 @@
 const int SHADING_MODE_SOLID = 0;
 const int SHADING_MODE_CHESS = 1;
 const int SHADING_MODE_FLAT = 2;
-const int SHADING_MODE_GOURAUD = 3;
-const int SHADING_MODE_PHONG = 4;
+const int SHADING_MODE_FLAT_COLORED = 3;
+const int SHADING_MODE_GOURAUD = 4;
+const int SHADING_MODE_PHONG = 5;
 
 in vec3 v_albedo;
 in vec3 v_frag_pos;
 in vec3 v_normal;
+in vec3 v_gouraud_color;
 
 out vec4 frag_color;
 
@@ -38,6 +40,15 @@ vec3 mode_flat() {
    vec3 normal = get_face_normal();
    float diff = max(dot(normal, normalize(light_pos - v_frag_pos)), u_ambient);
    return diff * light_color;
+}
+
+vec3 mode_flat_colored() {
+   return mode_flat() * object_color;
+}
+
+vec3 mode_gouraud() {
+   // Already lit in the vertex shader, the rasterizer interpolates the color
+   return v_gouraud_color;
 }
 
 vec3 mode_phong() {
@@ -72,6 +83,12 @@ void main() {
       break;
    case SHADING_MODE_FLAT:
       result = mode_flat();
+      break;
+   case SHADING_MODE_FLAT_COLORED:
+      result = mode_flat_colored();
+      break;
+   case SHADING_MODE_GOURAUD:
+      result = mode_gouraud();
       break;
    case SHADING_MODE_PHONG:
       result = mode_phong();

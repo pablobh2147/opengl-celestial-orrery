@@ -194,7 +194,7 @@ void Application::ProcessInput(float dt) {
 
    if (down(GLFW_KEY_SPACE)) {
       if (!prev_pressed) {
-         m_shading_mode = (m_shading_mode + 1) % 5;
+         m_shading_mode = (m_shading_mode + 1) % SHADING_MODE_COUNT;
       }
       prev_pressed = true;
    } else {
