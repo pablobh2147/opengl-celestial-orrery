@@ -30,6 +30,10 @@ set(GLM_BUILD_TESTS   OFF CACHE BOOL "" FORCE)
 set(GLM_BUILD_INSTALL OFF CACHE BOOL "" FORCE)
 add_subdirectory(lib/glm/glm)
 
+# --- PLY Reader Library ---
+add_library(ply_reader STATIC lib/ply_reader/ply.cc)
+target_include_directories(ply_reader PUBLIC lib/ply_reader)
+
 # --- OpenGL ---
 find_package(OpenGL REQUIRED)
 
@@ -40,7 +44,7 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
 
 add_executable(${PROJECT_NAME} ${SOURCES})
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_link_libraries(${PROJECT_NAME} PRIVATE glad glfw glm::glm OpenGL::GL)
+target_link_libraries(${PROJECT_NAME} PRIVATE glad glfw glm::glm ply_reader OpenGL::GL)
 
 # --- Compiler Options ---
 target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic)
