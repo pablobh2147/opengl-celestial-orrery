@@ -8,6 +8,9 @@
 
 #include "ply.h"
 
+#include <clocale>
+#include <stdexcept>
+
 using namespace std;
 
 //******************************************************************************
@@ -31,7 +34,8 @@ int _file_ply::open(const string &File_name)
 
 void _file_ply::get_token(istringstream &Line_stream1,string &Token1)
 {
-  getline(Line_stream1,Token1,' ');
+  Token1.clear();
+  Line_stream1 >> Token1;
 }
 
 //******************************************************************************
@@ -42,11 +46,12 @@ bool _file_ply::get_new_line(ifstream &File,istringstream &Line_stream)
 {
   string Line;
   if (getline(File,Line)){
+    Line_stream.clear();
     Line_stream.str(Line);
     Line_stream.seekg(0);
     return true;
   }
-  else return false;
+  else throw runtime_error("unexpected end of file");
 }
 
 
