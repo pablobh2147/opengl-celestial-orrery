@@ -1,11 +1,15 @@
 #include "Model.hpp"
 
 #include <glad/glad.h>
+#include <ply.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <glm/geometric.hpp>
 #include <glm/glm.hpp>
+#include <iostream>
 #include <limits>
 #include <numbers>
 #include <utility>
@@ -219,6 +223,57 @@ ModelData GenerateTorusModelData(uint32_t major_segments, uint32_t minor_segment
    return GenerateSurfaceOfRevolution(generatrix, major_segments, albedo, false, true);
 }
 
+bool LoadPlyModelData(ModelData& model_data, const char* filepath, glm::vec3 albedo) {
+   std::vector<float> coordinates;
+   std::vector<uint32_t> indices;
+
+   try {
+      _file_ply file;
+      if (file.open(filepath) == 0) return false;
+
+      file.read(coordinates, indices);
+   } catch (const std::exception& e) {
+      std::cerr << "Could not parse PLY file: " << filepath << " (" << e.what() << ")\n";
+      return false;
+   }
+
+   if (coordinates.empty() || indices.empty()) {
+      std::cerr << "PLY file has no geometry: " << filepath << '\n';
+      return false;
+   }
+
+   const size_t vertex_count = coordinates.size() / 3;
+
+   const auto [min_it, max_it] = std::minmax_element(indices.begin(), indices.end());
+   const uint32_t min_index = *min_it;
+   const uint32_t max_index = *max_it;
+
+   if (min_index == 1 && max_index == vertex_count) {
+      // Some files (e.g. bunny.ply) number their vertices from 1 instead of 0
+      for (uint32_t& index : indices) --index;
+   } else if (max_index >= vertex_count) {
+      std::cerr << "PLY file has an out of range vertex index: " << filepath << '\n';
+      return false;
+   }
+
+   ModelData data;
+   data.vertices.reserve(vertex_count);
+
+   for (size_t i = 0; i < coordinates.size(); i += 3) {
+      data.vertices.push_back(Vertex {
+          .position = {coordinates[i], coordinates[i + 1], coordinates[i + 2]},
+          .albedo = albedo,
+          .normal = {0, 0, 0},
+          .uv = {0, 0}
+      });
+   }
+
+   data.indices = std::move(indices);
+   model_data = std::move(data);
+
+   return true;
+}
+
 void GenerateNormals(std::span<Vertex> vertices, std::span<const uint32_t> indices) noexcept {
    std::vector<uint32_t> face_count;
    face_count.resize(vertices.size());
@@ -244,8 +299,9 @@ void GenerateNormals(std::span<Vertex> vertices, std::span<const uint32_t> indic
       const glm::vec3 cross = glm::cross(e0, e1);
       const float cross_length = glm::length(cross);
 
-      // Degenerate triangles have no normal
-      if (cross_length < std::numeric_limits<float>::epsilon()) continue;
+      // Degenerate triangles have no normal. Relative to the edges, so small triangles are kept
+      const float max_edge_sq = std::max(glm::dot(e0, e0), glm::dot(e1, e1));
+      if (cross_length <= std::numeric_limits<float>::epsilon() * max_edge_sq) continue;
 
       const glm::vec3 face_normal = cross / cross_length;
 

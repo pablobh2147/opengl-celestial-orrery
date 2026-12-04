@@ -64,6 +64,10 @@ ModelData GenerateCylinderModelData(uint32_t segments, glm::vec3 albedo, float r
 ModelData GenerateSphereModelData(uint32_t segments, glm::vec3 albedo, float radius = 1.0F);
 ModelData GenerateTorusModelData(uint32_t major_segments, uint32_t minor_segments, glm::vec3 albedo, float major_radius = 1.0F, float minor_radius = 0.1F);
 
+// Loads an ASCII PLY file made of triangles. Normals are left at zero, use GenerateNormals to compute them.
+// Returns false and leaves model_data untouched if the file could not be loaded.
+bool LoadPlyModelData(ModelData& model_data, const char* filepath, glm::vec3 albedo);
+
 void GenerateNormals(std::span<Vertex> vertices, std::span<const uint32_t> indices) noexcept;
 inline void GenerateNormals(ModelData& model_data) { return GenerateNormals(model_data.vertices, model_data.indices); }
 
