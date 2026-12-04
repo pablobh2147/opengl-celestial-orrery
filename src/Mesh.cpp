@@ -22,67 +22,67 @@ Mesh::~Mesh() {
 }
 
 Mesh::Mesh(Mesh&& other) noexcept
-    : vao(std::exchange(other.vao, 0)),
-      vbo(std::exchange(other.vbo, 0)),
-      ebo(std::exchange(other.ebo, 0)),
-      element_count(other.element_count),
-      vertex_count(other.vertex_count) {}
+    : m_vao(std::exchange(other.m_vao, 0)),
+      m_vbo(std::exchange(other.m_vbo, 0)),
+      m_ebo(std::exchange(other.m_ebo, 0)),
+      m_element_count(other.m_element_count),
+      m_vertex_count(other.m_vertex_count) {}
 
 Mesh& Mesh::operator=(Mesh&& other) noexcept {
    Destroy();
 
-   vao = std::exchange(other.vao, 0);
-   vbo = std::exchange(other.vbo, 0);
-   ebo = std::exchange(other.ebo, 0);
-   element_count = other.element_count;
-   vertex_count = other.vertex_count;
+   m_vao = std::exchange(other.m_vao, 0);
+   m_vbo = std::exchange(other.m_vbo, 0);
+   m_ebo = std::exchange(other.m_ebo, 0);
+   m_element_count = other.m_element_count;
+   m_vertex_count = other.m_vertex_count;
 
    return *this;
 }
 
 void Mesh::Destroy() noexcept {
-   if (vao != 0) {
-      glDeleteVertexArrays(1, &vao);
+   if (m_vao != 0) {
+      glDeleteVertexArrays(1, &m_vao);
 
-      if (vbo != 0) glDeleteBuffers(1, &vbo);
-      if (ebo != 0) glDeleteBuffers(1, &ebo);
+      if (m_vbo != 0) glDeleteBuffers(1, &m_vbo);
+      if (m_ebo != 0) glDeleteBuffers(1, &m_ebo);
 
-      vao = 0;
-      vbo = 0;
-      ebo = 0;
+      m_vao = 0;
+      m_vbo = 0;
+      m_ebo = 0;
    }
 }
 
 void Mesh::Render(GLint mode) const noexcept {
-   glBindVertexArray(vao);
-   glDrawElements(mode, element_count, GL_UNSIGNED_INT, (void*) 0);
+   glBindVertexArray(m_vao);
+   glDrawElements(mode, m_element_count, GL_UNSIGNED_INT, (void*) 0);
 }
 
 void Mesh::RenderVertices() const noexcept {
-   glBindVertexArray(vao);
-   glDrawArrays(GL_POINTS, 0, vertex_count);
+   glBindVertexArray(m_vao);
+   glDrawArrays(GL_POINTS, 0, m_vertex_count);
 }
 
 Mesh Mesh::CreateMesh(std::span<const Vertex> vertices, std::span<const uint32_t> indices) noexcept {
    Mesh mesh;
 
-   mesh.element_count = indices.size();
-   mesh.vertex_count = vertices.size();
+   mesh.m_element_count = indices.size();
+   mesh.m_vertex_count = vertices.size();
 
    // Generate OpenGL Handles
-   glGenVertexArrays(1, &mesh.vao);
-   glGenBuffers(1, &mesh.vbo);
-   glGenBuffers(1, &mesh.ebo);
+   glGenVertexArrays(1, &mesh.m_vao);
+   glGenBuffers(1, &mesh.m_vbo);
+   glGenBuffers(1, &mesh.m_ebo);
 
    // Bind VAO
-   glBindVertexArray(mesh.vao);
+   glBindVertexArray(mesh.m_vao);
 
    // Upload vbo (vertex data)
-   glBindBuffer(GL_ARRAY_BUFFER, mesh.vbo);
+   glBindBuffer(GL_ARRAY_BUFFER, mesh.m_vbo);
    glBufferData(GL_ARRAY_BUFFER, vertices.size_bytes(), vertices.data(), GL_STATIC_DRAW);
 
    // Upload ebo (indices data)
-   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh.ebo);
+   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh.m_ebo);
    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size_bytes(), indices.data(), GL_STATIC_DRAW);
 
    // Define attrib pointers

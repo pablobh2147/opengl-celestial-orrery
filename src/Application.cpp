@@ -100,12 +100,12 @@ bool Application::Initialize() {
 }
 
 void Application::Shutdown() {
-   test_mesh.Destroy();
-   cylinder_mesh.Destroy();
-   cone_mesh.Destroy();
-   sphere_mesh.Destroy();
-   torus_mesh.Destroy();
-   beethoven_mesh.Destroy();
+   m_test_mesh.Destroy();
+   m_cylinder_mesh.Destroy();
+   m_cone_mesh.Destroy();
+   m_sphere_mesh.Destroy();
+   m_torus_mesh.Destroy();
+   m_beethoven_mesh.Destroy();
    m_starfield.Destroy();
 
    if (m_window) {
@@ -220,37 +220,37 @@ bool Application::LoadShaders() noexcept {
 }
 
 void Application::LoadMeshes() noexcept {
-   test_mesh = Mesh::CreateMesh(MESH_VERTICES, MESH_INDICES);
+   m_test_mesh = Mesh::CreateMesh(MESH_VERTICES, MESH_INDICES);
 
    {
       MeshData data = GenerateCylinderMeshData(20, glm::vec3 {1, 1, 0});
       GenerateNormals(data);
-      cylinder_mesh = Mesh::CreateMesh(data);
+      m_cylinder_mesh = Mesh::CreateMesh(data);
    }
 
    {
       MeshData data = GenerateTorusMeshData(50, 25, glm::vec3 {1, 1, 0}, 1.0F, 0.5F);
       GenerateNormals(data);
-      torus_mesh = Mesh::CreateMesh(data);
+      m_torus_mesh = Mesh::CreateMesh(data);
    }
 
    {
       MeshData data = GenerateConeMeshData(20, glm::vec3 {0, 1, 0});
       GenerateNormals(data);
-      cone_mesh = Mesh::CreateMesh(data);
+      m_cone_mesh = Mesh::CreateMesh(data);
    }
 
    {
       MeshData data = GenerateSphereMeshData(50, glm::vec3(1, 0, 1));
       GenerateNormals(data);
-      sphere_mesh = Mesh::CreateMesh(data);
+      m_sphere_mesh = Mesh::CreateMesh(data);
    }
 
    {
       MeshData data;
       if (LoadPlyMeshData(data, "models/beethoven.ply", glm::vec3 {})) {
          GenerateNormals(data);
-         beethoven_mesh = Mesh::CreateMesh(data);
+         m_beethoven_mesh = Mesh::CreateMesh(data);
       }
    }
 }
@@ -281,8 +281,8 @@ void Application::Render() {
 
    const ShadingMode shading_mode = static_cast<ShadingMode>(m_shading_mode);
 
-   m_renderer.DrawSolarSystem(sphere_mesh, m_time, shading_mode);
-   m_renderer.Draw(beethoven_mesh, BEETHOVEN_TRANSFORM, shading_mode, BEETHOVEN_COLOR);
+   m_renderer.DrawSolarSystem(m_sphere_mesh, m_time, shading_mode);
+   m_renderer.Draw(m_beethoven_mesh, BEETHOVEN_TRANSFORM, shading_mode, BEETHOVEN_COLOR);
 
    Shader::BindDefaultProgram();
 }

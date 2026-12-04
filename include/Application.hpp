@@ -57,12 +57,12 @@ class Application {
    Camera m_camera;
 
    // Meshes
-   Mesh test_mesh;
-   Mesh cylinder_mesh;
-   Mesh cone_mesh;
-   Mesh sphere_mesh;
-   Mesh torus_mesh;
-   Mesh beethoven_mesh;
+   Mesh m_test_mesh;
+   Mesh m_cylinder_mesh;
+   Mesh m_cone_mesh;
+   Mesh m_sphere_mesh;
+   Mesh m_torus_mesh;
+   Mesh m_beethoven_mesh;
    Starfield m_starfield;
 
    // Shaders

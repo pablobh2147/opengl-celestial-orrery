@@ -30,11 +30,11 @@ class Mesh {
    static constexpr uint32_t UV_LOCATION = 3;
 
   private:
-   uint32_t vao = 0;
-   uint32_t vbo = 0;
-   uint32_t ebo = 0;
-   uint32_t element_count = 0;
-   uint32_t vertex_count = 0;
+   uint32_t m_vao = 0;
+   uint32_t m_vbo = 0;
+   uint32_t m_ebo = 0;
+   uint32_t m_element_count = 0;
+   uint32_t m_vertex_count = 0;
 
   public:
    Mesh() = default;
