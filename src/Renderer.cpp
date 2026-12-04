@@ -58,8 +58,8 @@ constexpr float PLANET_SPECULAR_STRENGTH = 0.2f;
 void TransformToMatrix(const Transform& transform, glm::mat4& matrix) noexcept {
    const glm::mat4 translation = glm::translate(glm::mat4 {1.0f}, transform.position);
    glm::mat4 rotation = glm::rotate(translation, transform.euler_angles.x, glm::vec3 {1.0f, 0.0f, 0.0f});
-   rotation = glm::rotate(translation, transform.euler_angles.y, glm::vec3 {0.0f, 1.0f, 0.0f});
-   rotation = glm::rotate(translation, transform.euler_angles.z, glm::vec3 {0.0f, 0.0f, 1.0f});
+   rotation = glm::rotate(rotation, transform.euler_angles.y, glm::vec3 {0.0f, 1.0f, 0.0f});
+   rotation = glm::rotate(rotation, transform.euler_angles.z, glm::vec3 {0.0f, 0.0f, 1.0f});
    matrix = glm::scale(rotation, transform.scale);
 }
 
