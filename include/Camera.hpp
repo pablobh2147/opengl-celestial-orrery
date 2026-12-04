@@ -2,6 +2,8 @@
 
 #include <glm/glm.hpp>
 
+#include "glm/fwd.hpp"
+
 namespace orrery {
 
 class Camera {
@@ -14,8 +16,10 @@ class Camera {
    glm::mat4 GetViewMatrix() const;
    glm::mat4 GetProjectionMatrix() const;
 
+   void SetTarget(const glm::vec3& target) noexcept { m_target = target; }
+
   private:
-   glm::vec3 m_target{0.0f};
+   glm::vec3 m_target {0.0f};
    float m_distance = 15.0f;
    float m_yaw = 45.0f;    // degrees
    float m_pitch = 30.0f;  // degrees

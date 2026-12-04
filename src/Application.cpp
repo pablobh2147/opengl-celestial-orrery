@@ -215,6 +215,17 @@ void Application::ProcessInput(float dt) {
 
    if (down(GLFW_KEY_1)) m_stop_time = true;
    if (down(GLFW_KEY_2)) m_stop_time = false;
+
+   static bool prev_pressed = false;
+
+   if (down(GLFW_KEY_SPACE)) {
+      if (!prev_pressed) {
+         m_following_target = (m_following_target + 1) % SOLAR_SYSTEM.size();
+      }
+      prev_pressed = true;
+   } else {
+      prev_pressed = false;
+   }
 }
 
 // ======================== State Update ========================
@@ -332,6 +343,8 @@ void Application::DrawSolarSystem() {
       positions[i] = center + body.orbit_radius * glm::vec3 {std::cos(angle), 0.0f, -std::sin(angle)};
       debug::DrawCircle(center, body.orbit_radius, ORBIT_COLOR);
    }
+
+   m_camera.SetTarget(positions[m_following_target]);
 
    m_shader.Bind();
    m_shader.SetUniformVec3f(light_pos_loc, positions[SUN]);
