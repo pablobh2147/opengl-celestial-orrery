@@ -253,6 +253,7 @@ bool Application::LoadShaders() noexcept {
       ambient_strength_loc = m_shader.GetUniformLocation("ambient_strength");
       shininess_loc = m_shader.GetUniformLocation("shininess");
       object_color_loc = m_shader.GetUniformLocation("object_color");
+      shading_mode_loc = m_shader.GetUniformLocation("use_lightning");
 
       Shader::BindDefaultProgram();
    }
@@ -354,6 +355,7 @@ void Application::DrawSolarSystem() {
 
       // The light is inside the sun, so it is drawn at full brightness instead of being lit.
       const bool is_sun = i == SUN;
+      m_shader.SetUniformBool(shading_mode_loc, 1);
       m_shader.SetUniform1f(ambient_strength_loc, is_sun ? 1.0f : AMBIENT_STRENGTH);
       m_shader.SetUniform1f(specular_strength_loc, is_sun ? 0.0f : PLANET_SPECULAR_STRENGTH);
 
@@ -363,6 +365,10 @@ void Application::DrawSolarSystem() {
       m_shader.SetUniformMat4f(model_mat_loc, model);
       m_shader.SetUniformVec3f(object_color_loc, body.color);
       sphere_model.Render(GL_TRIANGLES);
+
+      m_shader.SetUniformInt(shading_mode_loc, 0);
+      m_shader.SetUniformVec3f(object_color_loc, glm::vec3 {1, 0, 0});
+      sphere_model.Render(GL_LINES);
    }
 }
 

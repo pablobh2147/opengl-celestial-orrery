@@ -77,6 +77,7 @@ class Application {
    UniformLocation ambient_strength_loc;
    UniformLocation shininess_loc;
    UniformLocation object_color_loc;
+   UniformLocation shading_mode_loc;
 
    // Input state
    double m_last_mouse_x = 0.0;

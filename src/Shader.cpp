@@ -123,6 +123,8 @@ UniformLocation Shader::GetUniformLocation(const char* name) noexcept { return g
 void Shader::SetUniformMat4f(UniformLocation location, const glm::mat4& matrix) noexcept { glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(matrix)); }
 void Shader::SetUniformVec3f(UniformLocation location, const glm::vec3& vector) noexcept { glUniform3f(location, vector.x, vector.y, vector.z); }
 void Shader::SetUniform1f(UniformLocation location, float value) noexcept { glUniform1f(location, value); }
+void Shader::SetUniformBool(UniformLocation location, bool value) noexcept { glUniform1i(location, value ? GL_TRUE : GL_FALSE); }
+void Shader::SetUniformInt(UniformLocation location, int32_t value) noexcept { glUniform1i(location, value); }
 
 // ======================== Shader Binding ========================
 

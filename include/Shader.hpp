@@ -38,6 +38,8 @@ class Shader {
    void SetUniformMat4f(UniformLocation location, const glm::mat4& matrix) noexcept;
    void SetUniformVec3f(UniformLocation location, const glm::vec3& vector) noexcept;
    void SetUniform1f(UniformLocation location, float value) noexcept;
+   void SetUniformBool(UniformLocation location, bool value) noexcept;
+   void SetUniformInt(UniformLocation location, int32_t value) noexcept;
 
    // ======================== Shader Binding ========================
 
