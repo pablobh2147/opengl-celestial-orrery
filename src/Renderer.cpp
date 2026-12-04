@@ -15,7 +15,7 @@ namespace {
 constexpr glm::vec3 LIGHT_POS {0.0f, 10.0f, 0.0f};  // world space
 constexpr glm::vec3 LIGHT_COLOR {1.0f, 1.0f, 1.0f};
 constexpr float AMBIENT_STRENGTH = 0.1f;
-constexpr float SPECULAR_STRENGTH = 1.0f;
+constexpr float SPECULAR_STRENGTH = 0.3f;
 constexpr float SHININESS = 32.0f;
 
 // Sizes, distances and speeds are artistic, not to scale.
@@ -72,7 +72,7 @@ void Renderer::Draw(const Model& mesh, const glm::mat4& transform, ShadingMode m
    mesh.Render(GL_TRIANGLES);
 }
 
-void Renderer::DrawSolarSystem(const Model& mesh, float time) noexcept {
+void Renderer::DrawSolarSystem(const Model& mesh, float time, ShadingMode mode) noexcept {
    m_shader.SetUniformVec3f(m_light_color_loc, LIGHT_COLOR);
    m_shader.SetUniform1f(m_shininess_loc, SHININESS);
    m_shader.SetUniformVec3f(m_light_pos_loc, LIGHT_POS);
@@ -103,7 +103,7 @@ void Renderer::DrawSolarSystem(const Model& mesh, float time) noexcept {
 
       // The light is inside the sun, so it is drawn at full brightness instead of being lit.
       const bool is_sun = i == SUN;
-      SetShadingMode(ShadingMode::Chess);
+      SetShadingMode(mode);
 
       m_shader.SetUniform1f(m_ambient_strength_loc, is_sun ? 1.0f : AMBIENT_STRENGTH);
       m_shader.SetUniform1f(m_specular_strength_loc, is_sun ? 0.0f : PLANET_SPECULAR_STRENGTH);

@@ -41,9 +41,9 @@ constexpr std::array<uint32_t, 6> MODEL_INDICES = {0, 1, 2, 3, 2, 1};
 
 constexpr Color BEETHOVEN_COLOR {0.85f, 0.8f, 0.7f};
 constexpr Transform BEETHOVEN_TRANSFORM = {
-    .position = {-3.0f, 2.5f,                -3.0f},
-    .euler_angles = {0.0F,  glm::radians(45.0F), 0.0F },
-    .scale = {0.2F,  0.2F,                0.2F },
+    .position = {0.0f, 2.5f,                       0.0f},
+    .euler_angles = {0.0F, glm::radians(45.0F / 2.0F), 0.0F},
+    .scale = {0.2F, 0.2F,                       0.2F},
 };
 
 }  // namespace
@@ -189,6 +189,17 @@ void Application::ProcessInput(float dt) {
    // } else {
    //    prev_pressed = false;
    // }
+
+   static bool prev_pressed = false;
+
+   if (down(GLFW_KEY_SPACE)) {
+      if (!prev_pressed) {
+         m_shading_mode = (m_shading_mode + 1) % 5;
+      }
+      prev_pressed = true;
+   } else {
+      prev_pressed = false;
+   }
 }
 
 // ======================== State Update ========================
@@ -267,8 +278,11 @@ void Application::Render() {
    m_starfield.Render(projection * glm::mat4 {glm::mat3 {view}}, m_time);
 
    m_renderer.SetCamera(m_camera);
-   m_renderer.DrawSolarSystem(sphere_model, m_time);
-   m_renderer.Draw(beethoven_model, BEETHOVEN_TRANSFORM, ShadingMode::Chess, BEETHOVEN_COLOR);
+
+   const ShadingMode shading_mode = static_cast<ShadingMode>(m_shading_mode);
+
+   m_renderer.DrawSolarSystem(sphere_model, m_time, shading_mode);
+   m_renderer.Draw(beethoven_model, BEETHOVEN_TRANSFORM, shading_mode, BEETHOVEN_COLOR);
 
    Shader::BindDefaultProgram();
 }

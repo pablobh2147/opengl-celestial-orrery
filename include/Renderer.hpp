@@ -60,7 +60,7 @@ class Renderer {
       Draw(mesh, mat, mode, color);
    }
 
-   void DrawSolarSystem(const Model& mesh, float time) noexcept;
+   void DrawSolarSystem(const Model& mesh, float time, ShadingMode mode) noexcept;
 
    bool LoadShader() noexcept;
 

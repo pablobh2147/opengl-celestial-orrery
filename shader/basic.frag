@@ -20,7 +20,11 @@ uniform float ambient_strength;
 uniform float shininess;
 uniform vec3 object_color;
 uniform int shading_mode;
-const float u_ambient = 0.1;
+const float u_ambient = 0.1; 
+
+vec3 get_face_normal() {
+   return normalize(cross(dFdx(v_frag_pos), dFdy(v_frag_pos)));
+}
 
 vec3 mode_solid() {
    return object_color;
@@ -31,13 +35,15 @@ vec3 mode_chess() {
 }
 
 vec3 mode_flat() {
-   vec3 normal = normalize(cross(dFdx(v_frag_pos), dFdy(v_frag_pos)));
+   vec3 normal = get_face_normal();
    float diff = max(dot(normal, normalize(light_pos - v_frag_pos)), u_ambient);
    return diff * light_color;
 }
 
 vec3 mode_phong() {
-   vec3 normal = normalize(cross(dFdx(v_frag_pos), dFdy(v_frag_pos)));
+   // vec3 normal = get_face_normal();
+   vec3 normal = normalize(v_normal);
+
    vec3 light_dir = normalize(light_pos - v_frag_pos);
    vec3 view_dir = normalize(view_pos - v_frag_pos);
 
