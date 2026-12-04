@@ -46,6 +46,13 @@ constexpr Transform BEETHOVEN_TRANSFORM = {
     .scale = {0.2F, 0.2F,                0.2F},
 };
 
+constexpr Color GEAR_COLOR {0.8f, 0.6f, 0.25f};
+constexpr Transform GEAR_TRANSFORM = {
+    .position = {0.0f, 2.5f, -4.0f},
+    .euler_angles = {0.0f, 0.0f, 0.0f},
+    .scale = {1.0f, 1.0f, 1.0f},
+};
+
 }  // namespace
 
 // ======================== Application Lifecycle ========================
@@ -106,6 +113,7 @@ void Application::Shutdown() {
    m_sphere_mesh.Destroy();
    m_torus_mesh.Destroy();
    m_beethoven_mesh.Destroy();
+   m_gear_mesh.Destroy();
    m_starfield.Destroy();
 
    if (m_window) {
@@ -253,6 +261,14 @@ void Application::LoadMeshes() noexcept {
          m_beethoven_mesh = Mesh::CreateMesh(data);
       }
    }
+
+   {
+      MeshData data;
+      if (LoadPlyMeshData(data, "models/gear.ply")) {
+         GenerateNormals(data);
+         m_gear_mesh = Mesh::CreateMesh(data);
+      }
+   }
 }
 
 void Application::Render() {
@@ -283,6 +299,7 @@ void Application::Render() {
 
    m_renderer.DrawSolarSystem(m_sphere_mesh, m_time, shading_mode);
    m_renderer.Draw(m_beethoven_mesh, BEETHOVEN_TRANSFORM, shading_mode, BEETHOVEN_COLOR);
+   m_renderer.Draw(m_gear_mesh, GEAR_TRANSFORM, shading_mode, GEAR_COLOR);
 
    Shader::BindDefaultProgram();
 }

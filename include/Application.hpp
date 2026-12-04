@@ -63,6 +63,7 @@ class Application {
    Mesh m_sphere_mesh;
    Mesh m_torus_mesh;
    Mesh m_beethoven_mesh;
+   Mesh m_gear_mesh;
    Starfield m_starfield;
 
    // Shaders
