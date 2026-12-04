@@ -1,4 +1,4 @@
-#include "Model.hpp"
+#include "Mesh.hpp"
 
 #include <glad/glad.h>
 #include <ply.h>
@@ -17,18 +17,18 @@
 
 namespace orrery {
 
-Model::~Model() {
+Mesh::~Mesh() {
    Destroy();
 }
 
-Model::Model(Model&& other) noexcept
+Mesh::Mesh(Mesh&& other) noexcept
     : vao(std::exchange(other.vao, 0)),
       vbo(std::exchange(other.vbo, 0)),
       ebo(std::exchange(other.ebo, 0)),
       element_count(other.element_count),
       vertex_count(other.vertex_count) {}
 
-Model& Model::operator=(Model&& other) noexcept {
+Mesh& Mesh::operator=(Mesh&& other) noexcept {
    Destroy();
 
    vao = std::exchange(other.vao, 0);
@@ -40,7 +40,7 @@ Model& Model::operator=(Model&& other) noexcept {
    return *this;
 }
 
-void Model::Destroy() noexcept {
+void Mesh::Destroy() noexcept {
    if (vao != 0) {
       glDeleteVertexArrays(1, &vao);
 
@@ -53,36 +53,36 @@ void Model::Destroy() noexcept {
    }
 }
 
-void Model::Render(GLint mode) const noexcept {
+void Mesh::Render(GLint mode) const noexcept {
    glBindVertexArray(vao);
    glDrawElements(mode, element_count, GL_UNSIGNED_INT, (void*) 0);
 }
 
-void Model::RenderVertices() const noexcept {
+void Mesh::RenderVertices() const noexcept {
    glBindVertexArray(vao);
    glDrawArrays(GL_POINTS, 0, vertex_count);
 }
 
-Model Model::CreateModel(std::span<const Vertex> vertices, std::span<const uint32_t> indices) noexcept {
-   Model model;
+Mesh Mesh::CreateMesh(std::span<const Vertex> vertices, std::span<const uint32_t> indices) noexcept {
+   Mesh mesh;
 
-   model.element_count = indices.size();
-   model.vertex_count = vertices.size();
+   mesh.element_count = indices.size();
+   mesh.vertex_count = vertices.size();
 
    // Generate OpenGL Handles
-   glGenVertexArrays(1, &model.vao);
-   glGenBuffers(1, &model.vbo);
-   glGenBuffers(1, &model.ebo);
+   glGenVertexArrays(1, &mesh.vao);
+   glGenBuffers(1, &mesh.vbo);
+   glGenBuffers(1, &mesh.ebo);
 
    // Bind VAO
-   glBindVertexArray(model.vao);
+   glBindVertexArray(mesh.vao);
 
    // Upload vbo (vertex data)
-   glBindBuffer(GL_ARRAY_BUFFER, model.vbo);
+   glBindBuffer(GL_ARRAY_BUFFER, mesh.vbo);
    glBufferData(GL_ARRAY_BUFFER, vertices.size_bytes(), vertices.data(), GL_STATIC_DRAW);
 
    // Upload ebo (indices data)
-   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, model.ebo);
+   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh.ebo);
    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size_bytes(), indices.data(), GL_STATIC_DRAW);
 
    // Define attrib pointers
@@ -96,13 +96,13 @@ Model Model::CreateModel(std::span<const Vertex> vertices, std::span<const uint3
    glEnableVertexAttribArray(NORMAL_LOCATION);
    glEnableVertexAttribArray(UV_LOCATION);
 
-   return model;
+   return mesh;
 }
 
-// ======================== ModelData Generation ========================
+// ======================== MeshData Generation ========================
 
-ModelData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint32_t n, glm::vec3 albedo, bool remove_degenerate, bool close_profile) noexcept {
-   ModelData data;
+MeshData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint32_t n, glm::vec3 albedo, bool remove_degenerate, bool close_profile) noexcept {
+   MeshData data;
 
    const double angle_step = 2.0 * std::numbers::pi / static_cast<double>(n);
 
@@ -162,7 +162,7 @@ ModelData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uin
    return data;
 }
 
-ModelData GenerateConeModelData(uint32_t segments, glm::vec3 albedo, float radius, float height) {
+MeshData GenerateConeMeshData(uint32_t segments, glm::vec3 albedo, float radius, float height) {
    float half_height = height / 2.0F;
 
    std::array<glm::vec2, 3> generatrix = {
@@ -174,7 +174,7 @@ ModelData GenerateConeModelData(uint32_t segments, glm::vec3 albedo, float radiu
    return GenerateSurfaceOfRevolution(generatrix, segments, albedo, true);
 }
 
-ModelData GenerateCylinderModelData(uint32_t segments, glm::vec3 albedo, float radius, float height) {
+MeshData GenerateCylinderMeshData(uint32_t segments, glm::vec3 albedo, float radius, float height) {
    float half_height = height / 2.0F;
 
    std::array<glm::vec2, 4> generatrix = {
@@ -187,7 +187,7 @@ ModelData GenerateCylinderModelData(uint32_t segments, glm::vec3 albedo, float r
    return GenerateSurfaceOfRevolution(generatrix, segments, albedo, true);
 }
 
-ModelData GenerateSphereModelData(uint32_t segments, glm::vec3 albedo, float radius) {
+MeshData GenerateSphereMeshData(uint32_t segments, glm::vec3 albedo, float radius) {
    std::vector<glm::vec2> generatrix;
    generatrix.reserve(segments + 1);
 
@@ -205,7 +205,7 @@ ModelData GenerateSphereModelData(uint32_t segments, glm::vec3 albedo, float rad
    return GenerateSurfaceOfRevolution(generatrix, segments, albedo, true);
 }
 
-ModelData GenerateTorusModelData(uint32_t major_segments, uint32_t minor_segments, glm::vec3 albedo, float major_radius, float minor_radius) {
+MeshData GenerateTorusMeshData(uint32_t major_segments, uint32_t minor_segments, glm::vec3 albedo, float major_radius, float minor_radius) {
    std::vector<glm::vec2> generatrix;
    generatrix.reserve(minor_segments);
 
@@ -223,7 +223,7 @@ ModelData GenerateTorusModelData(uint32_t major_segments, uint32_t minor_segment
    return GenerateSurfaceOfRevolution(generatrix, major_segments, albedo, false, true);
 }
 
-bool LoadPlyModelData(ModelData& model_data, const char* filepath, glm::vec3 albedo) {
+bool LoadPlyMeshData(MeshData& mesh_data, const char* filepath, glm::vec3 albedo) {
    std::vector<float> coordinates;
    std::vector<uint32_t> indices;
 
@@ -256,7 +256,7 @@ bool LoadPlyModelData(ModelData& model_data, const char* filepath, glm::vec3 alb
       return false;
    }
 
-   ModelData data;
+   MeshData data;
    data.vertices.reserve(vertex_count);
 
    for (size_t i = 0; i < coordinates.size(); i += 3) {
@@ -269,7 +269,7 @@ bool LoadPlyModelData(ModelData& model_data, const char* filepath, glm::vec3 alb
    }
 
    data.indices = std::move(indices);
-   model_data = std::move(data);
+   mesh_data = std::move(data);
 
    return true;
 }

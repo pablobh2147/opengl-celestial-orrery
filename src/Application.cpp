@@ -13,7 +13,7 @@
 #include <glm/gtc/type_ptr.hpp>
 
 #include "DebugDraw.hpp"
-#include "Model.hpp"
+#include "Mesh.hpp"
 #include "Renderer.hpp"
 #include "glm/trigonometric.hpp"
 
@@ -30,20 +30,20 @@ constexpr float MOUSE_ORBIT_SPEED = 0.25f;  // degrees per pixel
 constexpr float KEY_ZOOM_SPEED = 2.0f;      // zoom factor per second
 constexpr float SCROLL_ZOOM_STEP = 0.9f;    // zoom factor per scroll notch
 
-constexpr std::array<Vertex, 4> MODEL_VERTICES = {
+constexpr std::array<Vertex, 4> MESH_VERTICES = {
     Vertex {.position = {0, 0, 0}, .albedo = {1, 0, 0}, .normal = {}, .uv = {}},
     Vertex {.position = {1, 0, 0}, .albedo = {0, 1, 0}, .normal = {}, .uv = {}},
     Vertex {.position = {0, 1, 0}, .albedo = {0, 0, 1}, .normal = {}, .uv = {}},
     Vertex {.position = {1, 1, 0}, .albedo = {1, 1, 1}, .normal = {}, .uv = {}},
 };
 
-constexpr std::array<uint32_t, 6> MODEL_INDICES = {0, 1, 2, 3, 2, 1};
+constexpr std::array<uint32_t, 6> MESH_INDICES = {0, 1, 2, 3, 2, 1};
 
 constexpr Color BEETHOVEN_COLOR {0.85f, 0.8f, 0.7f};
 constexpr Transform BEETHOVEN_TRANSFORM = {
-    .position = {0.0f, 2.5f,                       0.0f},
-    .euler_angles = {0.0F, glm::radians(45.0F / 2.0F), 0.0F},
-    .scale = {0.2F, 0.2F,                       0.2F},
+    .position = {0.0f, 2.5f,                0.0f},
+    .euler_angles = {0.0F, glm::radians(45.0F), 0.0F},
+    .scale = {0.2F, 0.2F,                0.2F},
 };
 
 }  // namespace
@@ -92,7 +92,7 @@ bool Application::Initialize() {
    glCullFace(GL_BACK);
    glFrontFace(GL_CCW);
 
-   LoadModels();
+   LoadMeshes();
    m_starfield.Initialize();
    bool shaders_loaded = LoadShaders();
 
@@ -100,12 +100,12 @@ bool Application::Initialize() {
 }
 
 void Application::Shutdown() {
-   test_model.Destroy();
-   cylinder_model.Destroy();
-   cone_model.Destroy();
-   sphere_model.Destroy();
-   torus_model.Destroy();
-   beethoven_model.Destroy();
+   test_mesh.Destroy();
+   cylinder_mesh.Destroy();
+   cone_mesh.Destroy();
+   sphere_mesh.Destroy();
+   torus_mesh.Destroy();
+   beethoven_mesh.Destroy();
    m_starfield.Destroy();
 
    if (m_window) {
@@ -219,38 +219,38 @@ bool Application::LoadShaders() noexcept {
    return renderer_loaded && starfield_loaded;
 }
 
-void Application::LoadModels() noexcept {
-   test_model = Model::CreateModel(MODEL_VERTICES, MODEL_INDICES);
+void Application::LoadMeshes() noexcept {
+   test_mesh = Mesh::CreateMesh(MESH_VERTICES, MESH_INDICES);
 
    {
-      ModelData data = GenerateCylinderModelData(20, glm::vec3 {1, 1, 0});
+      MeshData data = GenerateCylinderMeshData(20, glm::vec3 {1, 1, 0});
       GenerateNormals(data);
-      cylinder_model = Model::CreateModel(data);
+      cylinder_mesh = Mesh::CreateMesh(data);
    }
 
    {
-      ModelData data = GenerateTorusModelData(50, 25, glm::vec3 {1, 1, 0}, 1.0F, 0.5F);
+      MeshData data = GenerateTorusMeshData(50, 25, glm::vec3 {1, 1, 0}, 1.0F, 0.5F);
       GenerateNormals(data);
-      torus_model = Model::CreateModel(data);
+      torus_mesh = Mesh::CreateMesh(data);
    }
 
    {
-      ModelData data = GenerateConeModelData(20, glm::vec3 {0, 1, 0});
+      MeshData data = GenerateConeMeshData(20, glm::vec3 {0, 1, 0});
       GenerateNormals(data);
-      cone_model = Model::CreateModel(data);
+      cone_mesh = Mesh::CreateMesh(data);
    }
 
    {
-      ModelData data = GenerateSphereModelData(50, glm::vec3(1, 0, 1));
+      MeshData data = GenerateSphereMeshData(50, glm::vec3(1, 0, 1));
       GenerateNormals(data);
-      sphere_model = Model::CreateModel(data);
+      sphere_mesh = Mesh::CreateMesh(data);
    }
 
    {
-      ModelData data;
-      if (LoadPlyModelData(data, "models/beethoven.ply", glm::vec3 {})) {
+      MeshData data;
+      if (LoadPlyMeshData(data, "models/beethoven.ply", glm::vec3 {})) {
          GenerateNormals(data);
-         beethoven_model = Model::CreateModel(data);
+         beethoven_mesh = Mesh::CreateMesh(data);
       }
    }
 }
@@ -281,8 +281,8 @@ void Application::Render() {
 
    const ShadingMode shading_mode = static_cast<ShadingMode>(m_shading_mode);
 
-   m_renderer.DrawSolarSystem(sphere_model, m_time, shading_mode);
-   m_renderer.Draw(beethoven_model, BEETHOVEN_TRANSFORM, shading_mode, BEETHOVEN_COLOR);
+   m_renderer.DrawSolarSystem(sphere_mesh, m_time, shading_mode);
+   m_renderer.Draw(beethoven_mesh, BEETHOVEN_TRANSFORM, shading_mode, BEETHOVEN_COLOR);
 
    Shader::BindDefaultProgram();
 }

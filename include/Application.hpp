@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Camera.hpp"
-#include "Model.hpp"
+#include "Mesh.hpp"
 #include "Renderer.hpp"
 #include "Starfield.hpp"
 #include "glm/fwd.hpp"
@@ -39,7 +39,7 @@ class Application {
 
   private:
    bool LoadShaders() noexcept;
-   void LoadModels() noexcept;
+   void LoadMeshes() noexcept;
 
    void Render();
 
@@ -56,13 +56,13 @@ class Application {
    GLFWwindow* m_window = nullptr;
    Camera m_camera;
 
-   // Models
-   Model test_model;
-   Model cylinder_model;
-   Model cone_model;
-   Model sphere_model;
-   Model torus_model;
-   Model beethoven_model;
+   // Meshes
+   Mesh test_mesh;
+   Mesh cylinder_mesh;
+   Mesh cone_mesh;
+   Mesh sphere_mesh;
+   Mesh torus_mesh;
+   Mesh beethoven_mesh;
    Starfield m_starfield;
 
    // Shaders

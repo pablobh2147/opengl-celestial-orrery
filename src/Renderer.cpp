@@ -6,7 +6,7 @@
 
 #include "Camera.hpp"
 #include "DebugDraw.hpp"
-#include "Model.hpp"
+#include "Mesh.hpp"
 
 namespace orrery {
 
@@ -63,7 +63,7 @@ void TransformToMatrix(const Transform& transform, glm::mat4& matrix) noexcept {
    matrix = glm::scale(rotation, transform.scale);
 }
 
-void Renderer::Draw(const Model& mesh, const glm::mat4& transform, ShadingMode mode, const Color& color) noexcept {
+void Renderer::Draw(const Mesh& mesh, const glm::mat4& transform, ShadingMode mode, const Color& color) noexcept {
    SetShadingMode(mode);
    m_shader.SetUniform1f(m_ambient_strength_loc, AMBIENT_STRENGTH);
    m_shader.SetUniform1f(m_specular_strength_loc, PLANET_SPECULAR_STRENGTH);
@@ -72,7 +72,7 @@ void Renderer::Draw(const Model& mesh, const glm::mat4& transform, ShadingMode m
    mesh.Render(GL_TRIANGLES);
 }
 
-void Renderer::DrawSolarSystem(const Model& mesh, float time, ShadingMode mode) noexcept {
+void Renderer::DrawSolarSystem(const Mesh& mesh, float time, ShadingMode mode) noexcept {
    m_shader.SetUniformVec3f(m_light_color_loc, LIGHT_COLOR);
    m_shader.SetUniform1f(m_shininess_loc, SHININESS);
    m_shader.SetUniformVec3f(m_light_pos_loc, LIGHT_POS);

@@ -3,7 +3,7 @@
 #include <cstdint>
 
 #include "Camera.hpp"
-#include "Model.hpp"
+#include "Mesh.hpp"
 #include "Shader.hpp"
 #include "glm/fwd.hpp"
 
@@ -56,14 +56,14 @@ class Renderer {
    UniformLocation m_shading_mode_loc;
 
   public:
-   void Draw(const Model& mesh, const glm::mat4& transform, ShadingMode mode, const Color& color = Color(1, 1, 1)) noexcept;
-   inline void Draw(const Model& mesh, const Transform& transform, ShadingMode mode, const Color& color = Color(1, 1, 1)) noexcept {
+   void Draw(const Mesh& mesh, const glm::mat4& transform, ShadingMode mode, const Color& color = Color(1, 1, 1)) noexcept;
+   inline void Draw(const Mesh& mesh, const Transform& transform, ShadingMode mode, const Color& color = Color(1, 1, 1)) noexcept {
       glm::mat4 mat;
       TransformToMatrix(transform, mat);
       Draw(mesh, mat, mode, color);
    }
 
-   void DrawSolarSystem(const Model& mesh, float time, ShadingMode mode) noexcept;
+   void DrawSolarSystem(const Mesh& mesh, float time, ShadingMode mode) noexcept;
 
    bool LoadShader() noexcept;
 
