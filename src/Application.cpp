@@ -40,6 +40,11 @@ constexpr glm::vec3 CYLINDER_COLOR {1.0f, 1.0f, 0.0f};
 constexpr glm::vec3 TORUS_COLOR {1.0f, 1.0f, 0.0f};
 constexpr glm::vec3 SPHERE_COLOR {1.0f, 0.0f, 1.0f};
 
+constexpr glm::vec3 BEETHOVEN_COLOR {0.85f, 0.8f, 0.7f};
+constexpr glm::vec3 BEETHOVEN_POS {-3.0f, 2.5f, -3.0f};  // behind the sun, above the orbits
+constexpr float BEETHOVEN_YAW = 45.0f;                   // degrees, faces the initial camera
+constexpr float BEETHOVEN_SCALE = 0.2f;
+
 // Sizes, distances and speeds are artistic, not to scale.
 struct CelestialBody {
    float radius;
@@ -143,6 +148,7 @@ void Application::Shutdown() {
    cone_model.Destroy();
    sphere_model.Destroy();
    torus_model.Destroy();
+   beethoven_model.Destroy();
    m_starfield.Destroy();
 
    if (m_window) {
@@ -253,7 +259,7 @@ bool Application::LoadShaders() noexcept {
       ambient_strength_loc = m_shader.GetUniformLocation("ambient_strength");
       shininess_loc = m_shader.GetUniformLocation("shininess");
       object_color_loc = m_shader.GetUniformLocation("object_color");
-      shading_mode_loc = m_shader.GetUniformLocation("use_lightning");
+      shading_mode_loc = m_shader.GetUniformLocation("shading_mode");
 
       Shader::BindDefaultProgram();
    }
@@ -289,6 +295,14 @@ void Application::LoadModels() noexcept {
       GenerateNormals(data);
       sphere_model = Model::CreateModel(data);
    }
+
+   {
+      ModelData data;
+      if (LoadPlyModelData(data, "models/beethoven.ply", BEETHOVEN_COLOR)) {
+         GenerateNormals(data);
+         beethoven_model = Model::CreateModel(data);
+      }
+   }
 }
 
 void Application::Render() {
@@ -323,6 +337,7 @@ void Application::Render() {
    m_shader.SetUniform1f(shininess_loc, SHININESS);
 
    DrawSolarSystem();
+   DrawBeethoven();
 
    Shader::BindDefaultProgram();
 }
@@ -404,6 +419,20 @@ void Application::DrawTestShapes() {
    m_shader.SetUniformMat4f(model_mat_loc, model_3);
    m_shader.SetUniformVec3f(object_color_loc, SPHERE_COLOR);
    sphere_model.Render(GL_TRIANGLES);
+}
+
+void Application::DrawBeethoven() {
+   const glm::mat4 translation = glm::translate(glm::mat4 {1.0f}, BEETHOVEN_POS);
+   const glm::mat4 rotation = glm::rotate(translation, glm::radians(BEETHOVEN_YAW), glm::vec3 {0.0f, 1.0f, 0.0f});
+   const glm::mat4 model = glm::scale(rotation, glm::vec3 {BEETHOVEN_SCALE});
+
+   // Lit by the sun, whose light position is set in DrawSolarSystem
+   m_shader.SetUniformInt(shading_mode_loc, 1);
+   m_shader.SetUniform1f(ambient_strength_loc, AMBIENT_STRENGTH);
+   m_shader.SetUniform1f(specular_strength_loc, PLANET_SPECULAR_STRENGTH);
+   m_shader.SetUniformMat4f(model_mat_loc, model);
+   m_shader.SetUniformVec3f(object_color_loc, BEETHOVEN_COLOR);
+   beethoven_model.Render(GL_TRIANGLES);
 }
 
 void Application::OnFramebufferResize(int width, int height) {

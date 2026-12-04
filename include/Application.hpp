@@ -44,6 +44,7 @@ class Application {
    void Render();
    void DrawSolarSystem();
    void DrawTestShapes();
+   void DrawBeethoven();
 
    void OnFramebufferResize(int width, int height);
 
@@ -64,6 +65,7 @@ class Application {
    Model cone_model;
    Model sphere_model;
    Model torus_model;
+   Model beethoven_model;
    Starfield m_starfield;
 
    // Shaders
