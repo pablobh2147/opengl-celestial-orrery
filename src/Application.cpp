@@ -4,16 +4,13 @@
 // GLFW must be included after glad
 #include <GLFW/glfw3.h>
 
-#include <array>
 #include <cmath>
-#include <cstdint>
 #include <cstdio>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
 #include "DebugDraw.hpp"
-#include "Mesh.hpp"
 #include "Renderer.hpp"
 
 namespace orrery {
@@ -28,29 +25,6 @@ constexpr float KEY_ORBIT_SPEED = 90.0f;    // degrees per second
 constexpr float MOUSE_ORBIT_SPEED = 0.25f;  // degrees per pixel
 constexpr float KEY_ZOOM_SPEED = 2.0f;      // zoom factor per second
 constexpr float SCROLL_ZOOM_STEP = 0.9f;    // zoom factor per scroll notch
-
-constexpr std::array<Vertex, 4> MESH_VERTICES = {
-    Vertex {.position = {0, 0, 0}, .normal = {}, .uv = {}},
-    Vertex {.position = {1, 0, 0}, .normal = {}, .uv = {}},
-    Vertex {.position = {0, 1, 0}, .normal = {}, .uv = {}},
-    Vertex {.position = {1, 1, 0}, .normal = {}, .uv = {}},
-};
-
-constexpr std::array<uint32_t, 6> MESH_INDICES = {0, 1, 2, 3, 2, 1};
-
-constexpr Color BEETHOVEN_COLOR {0.85f, 0.8f, 0.7f};
-constexpr Transform BEETHOVEN_TRANSFORM = {
-    .position = {0.0f, 2.5f, 0.0f},
-    .scale = {0.2F, 0.2F, 0.2F},
-    .rotation = makeConstexprQuat(0.0F, 45.0F, 0.0F),
-};
-
-constexpr Color GEAR_COLOR {0.8f, 0.6f, 0.25f};
-constexpr Transform GEAR_TRANSFORM = {
-    .position = {0.0f, 2.5f, -4.0f},
-    .scale = {1.0f, 1.0f, 1.0f },
-    .rotation = makeConstexprQuat(0.0F, 0.0F, 0.0F),
-};
 
 }  // namespace
 
@@ -98,22 +72,15 @@ bool Application::Initialize() {
    glCullFace(GL_BACK);
    glFrontFace(GL_CCW);
 
-   LoadMeshes();
+   m_solar_system.Initialize(m_scene);
    m_starfield.Initialize();
-   m_solar_system.Build(m_scene, &m_sphere_mesh);
    bool shaders_loaded = LoadShaders();
 
    return shaders_loaded;
 }
 
 void Application::Shutdown() {
-   m_test_mesh.Destroy();
-   m_cylinder_mesh.Destroy();
-   m_cone_mesh.Destroy();
-   m_sphere_mesh.Destroy();
-   m_torus_mesh.Destroy();
-   m_beethoven_mesh.Destroy();
-   m_gear_mesh.Destroy();
+   m_solar_system.Destroy();
    m_starfield.Destroy();
 
    if (m_window) {
@@ -233,50 +200,6 @@ bool Application::LoadShaders() noexcept {
    return renderer_loaded && starfield_loaded;
 }
 
-void Application::LoadMeshes() noexcept {
-   m_test_mesh = Mesh::CreateMesh(MESH_VERTICES, MESH_INDICES);
-
-   {
-      MeshData data = GenerateCylinderMeshData(20);
-      GenerateNormals(data);
-      m_cylinder_mesh = Mesh::CreateMesh(data);
-   }
-
-   {
-      MeshData data = GenerateTorusMeshData(50, 25, 1.0F, 0.5F);
-      GenerateNormals(data);
-      m_torus_mesh = Mesh::CreateMesh(data);
-   }
-
-   {
-      MeshData data = GenerateConeMeshData(20);
-      GenerateNormals(data);
-      m_cone_mesh = Mesh::CreateMesh(data);
-   }
-
-   {
-      MeshData data = GenerateSphereMeshData(50);
-      GenerateNormals(data);
-      m_sphere_mesh = Mesh::CreateMesh(data);
-   }
-
-   {
-      MeshData data;
-      if (LoadPlyMeshData(data, "models/beethoven.ply")) {
-         GenerateNormals(data);
-         m_beethoven_mesh = Mesh::CreateMesh(data);
-      }
-   }
-
-   {
-      MeshData data;
-      if (LoadPlyMeshData(data, "models/gear.ply")) {
-         GenerateNormals(data);
-         m_gear_mesh = Mesh::CreateMesh(data);
-      }
-   }
-}
-
 void Application::Render() {
    glClearColor(0.02f, 0.02f, 0.06f, 1.0f);
    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -307,8 +230,6 @@ void Application::Render() {
    const ShadingMode shading_mode = static_cast<ShadingMode>(m_shading_mode);
 
    m_renderer.DrawScene(m_scene, shading_mode);
-   m_renderer.Draw(m_beethoven_mesh, BEETHOVEN_TRANSFORM, shading_mode, BEETHOVEN_COLOR);
-   m_renderer.Draw(m_gear_mesh, GEAR_TRANSFORM, shading_mode, GEAR_COLOR);
 
    Shader::BindDefaultProgram();
 }

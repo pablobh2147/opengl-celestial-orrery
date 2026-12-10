@@ -3,32 +3,48 @@
 #include <glm/glm.hpp>
 #include <vector>
 
+#include "Mesh.hpp"
 #include "Scene.hpp"
 
 namespace orrery {
 
-class Mesh;
-
-// Builds the sun, planets and moons as nodes of a Scene and animates their orbits.
+// A mechanical orrery built as a hierarchy of Scene nodes.
 //
-// Every body gets two nodes:
-//   pivot: no mesh, unscaled; its position is the orbit offset from the parent's pivot.
-//   body:  child of the pivot; holds the mesh, the color and the radius as scale.
-// Moons hang from their planet's pivot, so they follow the planet without inheriting its scale.
+// The sun sits on a central column. Every other body hangs from its parent's hub:
+//
+//   parent hub
+//   └── shaft            rotates about the parent's vertical axis: the only node Update touches
+//       ├── collar       sleeve around the parent's column or post
+//       ├── arm          horizontal rod out to the orbit radius
+//       └── hub          the body's center, at the end of the arm
+//           ├── post     vertical rod from the arm up to the body
+//           ├── body     the sphere, scaled to the body's radius
+//           └── ...      shafts of its moons, mounted on the post
+//
+// Arms are staggered below the parent, so they never cross, and the bodies stay in their parent's plane.
+// The class also owns the meshes the scene uses, as Scene nodes only point at them.
 class SolarSystem {
   private:
    struct BodyNodes {
-      SceneNode* pivot = nullptr;
+      SceneNode* shaft = nullptr;  // nullptr for the sun, which does not orbit
+      SceneNode* hub = nullptr;
       SceneNode* body = nullptr;
    };
 
-   std::vector<BodyNodes> m_nodes;
+   std::vector<BodyNodes> m_bodies;  // indexed like the body table in SolarSystem.cpp
+
+   Mesh m_sphere_mesh;
+   Mesh m_cylinder_mesh;
+   Mesh m_beethoven_mesh;
+   Mesh m_gear_mesh;
 
   public:
-   // Adds the nodes under the scene's root. Call it once: each call adds another copy.
-   void Build(Scene& scene, Mesh* sphere_mesh) noexcept;
+   // Loads the meshes and adds the orrery and the props under the scene's root.
+   // Needs a current OpenGL context. Call it once: each call adds another copy to the scene.
+   void Initialize(Scene& scene) noexcept;
+   void Destroy() noexcept;
 
-   // Sets the local transforms for `time`. Call Scene::UpdateTransforms afterwards.
+   // Turns every shaft to its angle at `time`. Call Scene::UpdateTransforms afterwards.
    void Update(float time) noexcept;
 
    // Draws the orbit circles with the fixed-function pipeline: bind the default program first.
@@ -36,6 +52,11 @@ class SolarSystem {
    void DrawOrbits() const noexcept;
 
    glm::vec3 GetSunPosition() const noexcept;
+
+  private:
+   void LoadMeshes() noexcept;
+   void BuildOrrery(Scene& scene) noexcept;
+   void BuildProps(Scene& scene) noexcept;
 };
 
 }  // namespace orrery

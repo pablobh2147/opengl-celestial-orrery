@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Camera.hpp"
-#include "Mesh.hpp"
 #include "Renderer.hpp"
 #include "Scene.hpp"
 #include "SolarSystem.hpp"
@@ -41,7 +40,6 @@ class Application {
 
   private:
    bool LoadShaders() noexcept;
-   void LoadMeshes() noexcept;
 
    void Render();
 
@@ -58,14 +56,6 @@ class Application {
    GLFWwindow* m_window = nullptr;
    Camera m_camera;
 
-   // Meshes
-   Mesh m_test_mesh;
-   Mesh m_cylinder_mesh;
-   Mesh m_cone_mesh;
-   Mesh m_sphere_mesh;
-   Mesh m_torus_mesh;
-   Mesh m_beethoven_mesh;
-   Mesh m_gear_mesh;
    Starfield m_starfield;
 
    // Scene
