@@ -196,17 +196,6 @@ void Application::ProcessInput(float dt) {
       prev_pressed_shading = false;
    }
 
-   static bool prev_pressed_focus_next = false;
-
-   if (down(GLFW_KEY_M)) {
-      if (!prev_pressed_focus_next) {
-         m_camera_target_node = (m_camera_target_node + 1) % m_scene.GetNodeCount();
-      }
-      prev_pressed_focus_next = true;
-   } else {
-      prev_pressed_focus_next = false;
-   }
-
    if (down(GLFW_KEY_V)) m_camera.SetOrtho(true);
    if (down(GLFW_KEY_C)) m_camera.SetOrtho(false);
 }
