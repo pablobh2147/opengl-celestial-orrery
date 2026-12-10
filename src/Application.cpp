@@ -15,7 +15,6 @@
 #include "DebugDraw.hpp"
 #include "Mesh.hpp"
 #include "Renderer.hpp"
-#include "glm/trigonometric.hpp"
 
 namespace orrery {
 
@@ -41,16 +40,16 @@ constexpr std::array<uint32_t, 6> MESH_INDICES = {0, 1, 2, 3, 2, 1};
 
 constexpr Color BEETHOVEN_COLOR {0.85f, 0.8f, 0.7f};
 constexpr Transform BEETHOVEN_TRANSFORM = {
-    .position = {0.0f, 2.5f,                0.0f},
-    .euler_angles = {0.0F, glm::radians(45.0F), 0.0F},
-    .scale = {0.2F, 0.2F,                0.2F},
+    .position = {0.0f, 2.5f, 0.0f},
+    .scale = {0.2F, 0.2F, 0.2F},
+    .rotation = makeConstexprQuat(0.0F, 45.0F, 0.0F),
 };
 
 constexpr Color GEAR_COLOR {0.8f, 0.6f, 0.25f};
 constexpr Transform GEAR_TRANSFORM = {
     .position = {0.0f, 2.5f, -4.0f},
-    .euler_angles = {0.0f, 0.0f, 0.0f },
     .scale = {1.0f, 1.0f, 1.0f },
+    .rotation = makeConstexprQuat(0.0F, 0.0F, 0.0F),
 };
 
 }  // namespace
