@@ -21,7 +21,8 @@ uniform float ambient_strength;
 uniform float shininess;
 uniform vec3 object_color;
 uniform int shading_mode;
-const float u_ambient = 0.1; 
+const float u_ambient = 0.1;
+const int u_selected_index = -1;
 
 vec3 get_face_normal() {
    return normalize(cross(dFdx(v_frag_pos), dFdy(v_frag_pos)));
@@ -32,7 +33,7 @@ vec3 mode_solid() {
 }
 
 vec3 mode_chess() {
-   return gl_PrimitiveID % 2 == 0 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+   return gl_PrimitiveID % 2 == 0 ? vec3(1.0, 1.0, 1.0) : vec3(0.0, 0.0, 0.0);
 }
 
 vec3 mode_flat() {
@@ -76,26 +77,30 @@ vec3 mode_phong() {
 void main() {
    vec3 result;
 
-   switch (shading_mode) {
-   case SHADING_MODE_CHESS:
-      result = mode_chess();
-      break;
-   case SHADING_MODE_FLAT:
-      result = mode_flat();
-      break;
-   case SHADING_MODE_FLAT_COLORED:
-      result = mode_flat_colored();
-      break;
-   case SHADING_MODE_GOURAUD:
-      result = mode_gouraud();
-      break;
-   case SHADING_MODE_PHONG:
-      result = mode_phong();
-      break;
-   case SHADING_MODE_SOLID:
-   default:
-      result = mode_solid();
-      break;
+   if (gl_PrimitiveID == u_selected_index) {
+      result = vec3(1.0, 1.0, 0.0);
+   } else {
+      switch (shading_mode) {
+      case SHADING_MODE_CHESS:
+         result = mode_chess();
+         break;
+      case SHADING_MODE_FLAT:
+         result = mode_flat();
+         break;
+      case SHADING_MODE_FLAT_COLORED:
+         result = mode_flat_colored();
+         break;
+      case SHADING_MODE_GOURAUD:
+         result = mode_gouraud();
+         break;
+      case SHADING_MODE_PHONG:
+         result = mode_phong();
+         break;
+      case SHADING_MODE_SOLID:
+      default:
+         result = mode_solid();
+         break;
+      }
    }
 
    frag_color = vec4(result, 1.0);
