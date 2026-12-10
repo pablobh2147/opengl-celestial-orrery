@@ -2,6 +2,7 @@
 
 #include "Camera.hpp"
 #include "Framebuffer.hpp"
+#include "OutlinePass.hpp"
 #include "Renderer.hpp"
 #include "Scene.hpp"
 #include "SolarSystem.hpp"
@@ -62,6 +63,7 @@ class Application {
 
    // Framebuffer
    Framebuffer m_framebuffer;
+   OutlinePass m_outline_pass;
 
    // Scene
    Scene m_scene;

@@ -13,6 +13,7 @@
 #include "DebugDraw.hpp"
 #include "Renderer.hpp"
 #include "Scene.hpp"
+#include "Types.hpp"
 
 namespace orrery {
 
@@ -29,6 +30,9 @@ constexpr float SCROLL_ZOOM_STEP = 0.9f;    // zoom factor per scroll notch
 constexpr double CLICK_MAX_MOVE = 4.0;      // pixels the mouse may move for a press to count as a click
 
 constexpr Color CLEAR_COLOR {0.02f, 0.02f, 0.06f};
+
+constexpr Color OUTLINE_COLOR = ColorFromRGB(0x5fd7e5);
+constexpr int OUTLINE_THICKNESS = 2;  // pixels
 
 }  // namespace
 
@@ -78,6 +82,7 @@ bool Application::Initialize() {
 
    m_solar_system.Initialize(m_scene);
    m_starfield.Initialize();
+   m_outline_pass.Initialize();
    bool shaders_loaded = LoadShaders();
 
    return shaders_loaded;
@@ -86,6 +91,7 @@ bool Application::Initialize() {
 void Application::Shutdown() {
    m_solar_system.Destroy();
    m_starfield.Destroy();
+   m_outline_pass.Destroy();
    m_framebuffer.Destroy();
 
    if (m_window) {
@@ -246,8 +252,9 @@ void Application::Update(float dt) {
 bool Application::LoadShaders() noexcept {
    const bool renderer_loaded = m_renderer.LoadShader();
    const bool starfield_loaded = m_starfield.LoadShader();
+   const bool outline_loaded = m_outline_pass.LoadShader();
 
-   return renderer_loaded && starfield_loaded;
+   return renderer_loaded && starfield_loaded && outline_loaded;
 }
 
 void Application::Render() {
@@ -287,6 +294,10 @@ void Application::Render() {
    Shader::BindDefaultProgram();
 
    m_framebuffer.BlitToScreen();
+
+   // Drawn on the window, after the blit, so the ID texture is only read, never attached
+   m_outline_pass.Render(m_framebuffer.GetIdTexture(), m_camera_target_node, OUTLINE_COLOR, OUTLINE_THICKNESS);
+   Shader::BindDefaultProgram();
 }
 
 // ======================== Framebuffer ========================
