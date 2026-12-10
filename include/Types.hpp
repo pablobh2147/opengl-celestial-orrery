@@ -11,6 +11,14 @@ namespace orrery {
 
 using Color = glm::vec3;
 
+constexpr Color ColorFromRGB(uint32_t rgb) {
+   return Color {
+       ((rgb >> 16) & 0xFF) / 255.0F,
+       ((rgb >> 8) & 0xFF) / 255.0F,
+       ((rgb >> 0) & 0xFF) / 255.0F,
+   };
+}
+
 // ======================== Transform ========================
 
 struct Transform {
