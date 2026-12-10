@@ -45,11 +45,12 @@ class Renderer {
    UniformLocation m_shininess_loc;
    UniformLocation m_object_color_loc;
    UniformLocation m_shading_mode_loc;
+   UniformLocation m_object_id_loc;
 
   public:
-   void Draw(const Mesh& mesh, const glm::mat4& transform, ShadingMode mode, const Color& color = Color(1, 1, 1)) noexcept;
-   inline void Draw(const Mesh& mesh, const Transform& transform, ShadingMode mode, const Color& color = Color(1, 1, 1)) noexcept {
-      Draw(mesh, transform.ToMatrix(), mode, color);
+   void DrawMesh(const Mesh& mesh, const glm::mat4& transform, ShadingMode mode, const Color& color = Color(1, 1, 1), bool emissive = false, uint32_t object_id = 0) noexcept;
+   inline void DrawMesh(const Mesh& mesh, const Transform& transform, ShadingMode mode, const Color& color = Color(1, 1, 1)) noexcept {
+      DrawMesh(mesh, transform.ToMatrix(), mode, color);
    }
 
   public:
@@ -57,7 +58,6 @@ class Renderer {
 
   private:
    void DrawSceneNode(const SceneNode& node, ShadingMode mode) noexcept;
-   void DrawMesh(const Mesh& mesh, const glm::mat4& transform, ShadingMode mode, const Color& color, bool emissive) noexcept;
 
   public:
    bool LoadShader() noexcept;

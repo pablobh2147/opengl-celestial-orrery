@@ -7,11 +7,13 @@ const int SHADING_MODE_FLAT_COLORED = 3;
 const int SHADING_MODE_GOURAUD = 4;
 const int SHADING_MODE_PHONG = 5;
 
+layout(location = 0) out vec4 o_frag_color;
+layout(location = 1) out uvec2 o_element_id;
+
 in vec3 v_frag_pos;
 in vec3 v_normal;
 in vec3 v_gouraud_color;
 
-out vec4 frag_color;
 
 uniform vec3 light_pos;
 uniform vec3 view_pos;
@@ -23,6 +25,8 @@ uniform vec3 object_color;
 uniform int shading_mode;
 const float u_ambient = 0.1;
 const int u_selected_index = -1;
+
+uniform int u_object_id;
 
 vec3 get_face_normal() {
    return normalize(cross(dFdx(v_frag_pos), dFdy(v_frag_pos)));
@@ -103,5 +107,6 @@ void main() {
       }
    }
 
-   frag_color = vec4(result, 1.0);
+   o_frag_color = vec4(result, 1.0);
+   o_element_id = uvec2(uint(u_object_id), uint(gl_PrimitiveID));
 }

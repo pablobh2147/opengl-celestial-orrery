@@ -26,6 +26,9 @@ constexpr float KEY_ORBIT_SPEED = 90.0f;    // degrees per second
 constexpr float MOUSE_ORBIT_SPEED = 0.25f;  // degrees per pixel
 constexpr float KEY_ZOOM_SPEED = 2.0f;      // zoom factor per second
 constexpr float SCROLL_ZOOM_STEP = 0.9f;    // zoom factor per scroll notch
+constexpr double CLICK_MAX_MOVE = 4.0;      // pixels the mouse may move for a press to count as a click
+
+constexpr Color CLEAR_COLOR {0.02f, 0.02f, 0.06f};
 
 }  // namespace
 
@@ -41,7 +44,8 @@ bool Application::Initialize() {
    // Requesting 2.1 gives one on every platform except macOS (which caps legacy GL at 2.1 anyway).
    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
-   glfwWindowHint(GLFW_SAMPLES, 4);
+   // No GLFW_SAMPLES: the scene is rendered into a single-sampled framebuffer and blitted
+   // to the window, and blitting into a multisampled window framebuffer is not allowed.
 
    m_window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE, nullptr, nullptr);
    if (!m_window) {
@@ -67,7 +71,6 @@ bool Application::Initialize() {
    OnFramebufferResize(fb_width, fb_height);
 
    glEnable(GL_DEPTH_TEST);
-   glEnable(GL_MULTISAMPLE);
 
    glEnable(GL_CULL_FACE);
    glCullFace(GL_BACK);
@@ -83,6 +86,7 @@ bool Application::Initialize() {
 void Application::Shutdown() {
    m_solar_system.Destroy();
    m_starfield.Destroy();
+   m_framebuffer.Destroy();
 
    if (m_window) {
       glfwDestroyWindow(m_window);
@@ -133,6 +137,15 @@ void Application::ProcessInput(float dt) {
    double mouse_x = 0.0, mouse_y = 0.0;
    glfwGetCursorPos(m_window, &mouse_x, &mouse_y);
    const bool left_down = glfwGetMouseButton(m_window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+   if (left_down && !m_dragging) {
+      m_press_mouse_pos = {mouse_x, mouse_y};
+   }
+   if (!left_down && m_dragging) {
+      const glm::dvec2 moved = glm::dvec2 {mouse_x, mouse_y} - m_press_mouse_pos;
+      if (glm::length(moved) <= CLICK_MAX_MOVE) {
+         PickObjectAt(mouse_x, mouse_y);
+      }
+   }
    if (left_down && m_dragging) {
       const float dx = static_cast<float>(mouse_x - m_last_mouse_x);
       const float dy = static_cast<float>(mouse_y - m_last_mouse_y);
@@ -192,6 +205,28 @@ void Application::ProcessInput(float dt) {
    if (down(GLFW_KEY_C)) m_camera.SetOrtho(false);
 }
 
+void Application::PickObjectAt(double window_x, double window_y) {
+   // Cursor positions are in window coordinates, which differ from pixels on HiDPI screens,
+   // and their origin is the top-left corner while OpenGL's is the bottom-left.
+   int window_width = 0, window_height = 0;
+   glfwGetWindowSize(m_window, &window_width, &window_height);
+   if (window_width <= 0 || window_height <= 0) return;
+
+   const double scale_x = static_cast<double>(m_framebuffer.GetWidth()) / window_width;
+   const double scale_y = static_cast<double>(m_framebuffer.GetHeight()) / window_height;
+   const double pixel_x = window_x * scale_x;
+   const double pixel_y = (window_height - window_y) * scale_y;
+   if (pixel_x < 0.0 || pixel_y < 0.0) return;
+
+   uint32_t object_id = 0;
+   m_framebuffer.GetObjectAt(static_cast<uint32_t>(pixel_x), static_cast<uint32_t>(pixel_y), &object_id, nullptr);
+
+   // 0 is the background: clicking empty space keeps the current target
+   if (m_scene.GetById(object_id) != nullptr) {
+      m_camera_target_node = object_id;
+   }
+}
+
 // ======================== State Update ========================
 
 void Application::Update(float dt) {
@@ -216,8 +251,7 @@ bool Application::LoadShaders() noexcept {
 }
 
 void Application::Render() {
-   glClearColor(0.02f, 0.02f, 0.06f, 1.0f);
-   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+   m_framebuffer.Clear(CLEAR_COLOR);
 
    // Upload camera matrices to the fixed-function pipeline.
    // GLM matrices are column-major, which is exactly what glLoadMatrixf expects.
@@ -229,6 +263,9 @@ void Application::Render() {
 
    glMatrixMode(GL_MODELVIEW);
    glLoadMatrixf(glm::value_ptr(view));
+
+   // Only the scene meshes carry an object ID
+   m_framebuffer.SetIdOutput(false);
 
    Shader::BindDefaultProgram();
    debug::DrawGrid(20, 1.0f);
@@ -244,14 +281,20 @@ void Application::Render() {
 
    const ShadingMode shading_mode = static_cast<ShadingMode>(m_shading_mode);
 
+   m_framebuffer.SetIdOutput(true);
    m_renderer.DrawScene(m_scene, shading_mode);
 
    Shader::BindDefaultProgram();
+
+   m_framebuffer.BlitToScreen();
 }
 
-void Application::OnFramebufferResize(int width, int height) {
+// ======================== Framebuffer ========================
+
+void Application::OnFramebufferResize(int width, int height) noexcept {
    if (width <= 0 || height <= 0) return;
    glViewport(0, 0, width, height);
+   m_framebuffer.Generate(width, height);
    m_camera.SetAspect(static_cast<float>(width) / static_cast<float>(height));
 }
 

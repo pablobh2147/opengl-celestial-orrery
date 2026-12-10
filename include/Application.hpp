@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Camera.hpp"
+#include "Framebuffer.hpp"
 #include "Renderer.hpp"
 #include "Scene.hpp"
 #include "SolarSystem.hpp"
@@ -30,6 +31,7 @@ class Application {
 
   private:
    void ProcessInput(float dt);
+   void PickObjectAt(double window_x, double window_y);
 
    // ======================== State Update ========================
 
@@ -43,7 +45,7 @@ class Application {
 
    void Render();
 
-   void OnFramebufferResize(int width, int height);
+   void OnFramebufferResize(int width, int height) noexcept;
 
    // ======================== GLFW Callbacks ========================
 
@@ -57,6 +59,9 @@ class Application {
    Camera m_camera;
 
    Starfield m_starfield;
+
+   // Framebuffer
+   Framebuffer m_framebuffer;
 
    // Scene
    Scene m_scene;
@@ -72,6 +77,7 @@ class Application {
    double m_last_mouse_y = 0.0;
    glm::fvec2 m_last_mouse_pos {0.0};
    bool m_dragging = false;
+   glm::dvec2 m_press_mouse_pos {0.0};  // where the left button went down, to tell clicks from drags
    glm::fvec2 m_pending_scroll {0.0f};
 
    bool m_stop_time = false;

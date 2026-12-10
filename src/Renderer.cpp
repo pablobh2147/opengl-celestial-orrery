@@ -19,16 +19,13 @@ constexpr float SHININESS = 32.0f;
 
 }  // namespace
 
-void Renderer::Draw(const Mesh& mesh, const glm::mat4& transform, ShadingMode mode, const Color& color) noexcept {
-   DrawMesh(mesh, transform, mode, color, false);
-}
-
-void Renderer::DrawMesh(const Mesh& mesh, const glm::mat4& transform, ShadingMode mode, const Color& color, bool emissive) noexcept {
+void Renderer::DrawMesh(const Mesh& mesh, const glm::mat4& transform, ShadingMode mode, const Color& color, bool emissive, uint32_t object_id) noexcept {
    SetShadingMode(mode);
    m_shader.SetUniform1f(m_ambient_strength_loc, emissive ? 1.0f : AMBIENT_STRENGTH);
    m_shader.SetUniform1f(m_specular_strength_loc, emissive ? 0.0f : SPECULAR_STRENGTH);
    m_shader.SetUniformMat4f(m_model_mat_loc, transform);
    m_shader.SetUniformVec3f(m_object_color_loc, color);
+   m_shader.SetUniformInt(m_object_id_loc, static_cast<int32_t>(object_id));
    mesh.Render(GL_TRIANGLES);
 }
 
@@ -38,7 +35,7 @@ void Renderer::DrawScene(const Scene& scene, ShadingMode mode) noexcept {
 
 void Renderer::DrawSceneNode(const SceneNode& node, ShadingMode mode) noexcept {
    if (node.mesh != nullptr) {
-      DrawMesh(*node.mesh, node.world_transform, mode, node.color, node.emissive);
+      DrawMesh(*node.mesh, node.world_transform, mode, node.color, node.emissive, node.id);
    }
 
    for (const auto& child : node.children) {
@@ -62,6 +59,7 @@ bool Renderer::LoadShader() noexcept {
       m_shininess_loc = m_shader.GetUniformLocation("shininess");
       m_object_color_loc = m_shader.GetUniformLocation("object_color");
       m_shading_mode_loc = m_shader.GetUniformLocation("shading_mode");
+      m_object_id_loc = m_shader.GetUniformLocation("u_object_id");
    }
 
    return loaded;
