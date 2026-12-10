@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <glm/glm.hpp>
 #include <memory>
@@ -30,6 +31,14 @@ struct SceneNode {
          child->UpdateWorldMatrix(world_transform);
       }
    }
+
+   glm::vec3 GetWorldPosition() const noexcept {
+      return glm::vec3 {
+          world_transform[3][0],
+          world_transform[3][1],
+          world_transform[3][2],
+      };
+   }
 };
 
 class Scene {
@@ -51,6 +60,10 @@ class Scene {
 
    SceneNode* GetById(uint32_t id) const noexcept {
       return (id > 0 && id < m_nodes_by_id.size()) ? m_nodes_by_id.at(id) : nullptr;
+   }
+
+   std::size_t GetNodeCount() const noexcept {
+      return m_nodes_by_id.size() - 1;
    }
 
    void UpdateTransforms() noexcept {

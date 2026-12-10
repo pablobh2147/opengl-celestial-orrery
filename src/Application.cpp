@@ -12,6 +12,7 @@
 
 #include "DebugDraw.hpp"
 #include "Renderer.hpp"
+#include "Scene.hpp"
 
 namespace orrery {
 
@@ -165,15 +166,26 @@ void Application::ProcessInput(float dt) {
    //    prev_pressed = false;
    // }
 
-   static bool prev_pressed = false;
+   static bool prev_pressed_shading = false;
 
    if (down(GLFW_KEY_SPACE)) {
-      if (!prev_pressed) {
+      if (!prev_pressed_shading) {
          m_shading_mode = (m_shading_mode + 1) % SHADING_MODE_COUNT;
       }
-      prev_pressed = true;
+      prev_pressed_shading = true;
    } else {
-      prev_pressed = false;
+      prev_pressed_shading = false;
+   }
+
+   static bool prev_pressed_focus_next = false;
+
+   if (down(GLFW_KEY_M)) {
+      if (!prev_pressed_focus_next) {
+         m_camera_target_node = (m_camera_target_node + 1) % m_scene.GetNodeCount();
+      }
+      prev_pressed_focus_next = true;
+   } else {
+      prev_pressed_focus_next = false;
    }
 
    if (down(GLFW_KEY_V)) m_camera.SetOrtho(true);
@@ -189,6 +201,9 @@ void Application::Update(float dt) {
 
    m_solar_system.Update(m_time);
    m_scene.UpdateTransforms();
+
+   SceneNode* target_node = m_scene.GetById(m_camera_target_node);
+   m_camera.SetTarget(target_node != nullptr ? target_node->GetWorldPosition() : glm::vec3(0.0F));
 }
 
 // ======================== Rendering ========================

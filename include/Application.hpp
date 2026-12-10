@@ -61,6 +61,7 @@ class Application {
    // Scene
    Scene m_scene;
    SolarSystem m_solar_system;
+   uint32_t m_camera_target_node = 0;
 
    // Shaders
    Renderer m_renderer;
