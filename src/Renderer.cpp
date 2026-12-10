@@ -7,6 +7,7 @@
 #include "Camera.hpp"
 #include "DebugDraw.hpp"
 #include "Mesh.hpp"
+#include "Scene.hpp"
 
 namespace orrery {
 
@@ -62,6 +63,20 @@ void Renderer::Draw(const Mesh& mesh, const glm::mat4& transform, ShadingMode mo
    m_shader.SetUniformMat4f(m_model_mat_loc, transform);
    m_shader.SetUniformVec3f(m_object_color_loc, color);
    mesh.Render(GL_TRIANGLES);
+}
+
+void Renderer::DrawScene(const Scene& scene, ShadingMode mode) noexcept {
+   DrawSceneNode(scene.GetRoot(), mode);
+}
+
+void Renderer::DrawSceneNode(const SceneNode& node, ShadingMode mode) noexcept {
+   if (node.mesh != nullptr) {
+      Draw(*node.mesh, node.world_transform, mode, node.color);
+   }
+
+   for (auto& child : node.children) {
+      DrawSceneNode(*child, mode);
+   }
 }
 
 void Renderer::DrawSolarSystem(const Mesh& mesh, float time, ShadingMode mode) noexcept {

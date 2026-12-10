@@ -4,6 +4,7 @@
 
 #include "Camera.hpp"
 #include "Mesh.hpp"
+#include "Scene.hpp"
 #include "Shader.hpp"
 #include "Types.hpp"
 
@@ -53,6 +54,13 @@ class Renderer {
 
    void DrawSolarSystem(const Mesh& mesh, float time, ShadingMode mode) noexcept;
 
+  public:
+   void DrawScene(const Scene& scene, ShadingMode mode) noexcept;
+
+  private:
+   void DrawSceneNode(const SceneNode& node, ShadingMode mode) noexcept;
+
+  public:
    bool LoadShader() noexcept;
 
    void SetCamera(const Camera& camera) noexcept;
