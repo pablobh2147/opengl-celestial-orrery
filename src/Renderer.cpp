@@ -7,6 +7,7 @@
 #include "Camera.hpp"
 #include "Mesh.hpp"
 #include "Scene.hpp"
+#include "Types.hpp"
 
 namespace orrery {
 
