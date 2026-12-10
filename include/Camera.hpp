@@ -2,8 +2,6 @@
 
 #include <glm/glm.hpp>
 
-#include "glm/fwd.hpp"
-
 namespace orrery {
 
 class Camera {
@@ -27,7 +25,7 @@ class Camera {
    float m_yaw = 45.0f;    // degrees
    float m_pitch = 30.0f;  // degrees
 
-   float m_fov_y = 45.0f;  // degrees
+   float m_fov_y = 70.0f;  // degrees
    float m_aspect = 16.0f / 9.0f;
    float m_near = 0.1f;
    float m_far = 1000.0f;
