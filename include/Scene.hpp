@@ -16,10 +16,11 @@ struct SceneNode {
    uint32_t id = 0;
 
    Transform transform;
-   glm::mat4 world_transform;
+   glm::mat4 world_transform {1.0F};
 
    Mesh* mesh = nullptr;
-   Color color;
+   Color color {1.0F};
+   bool emissive = false;  // drawn at full brightness, ignoring the light
 
    std::vector<std::unique_ptr<SceneNode>> children;
 

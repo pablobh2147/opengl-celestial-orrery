@@ -52,18 +52,18 @@ class Renderer {
       Draw(mesh, transform.ToMatrix(), mode, color);
    }
 
-   void DrawSolarSystem(const Mesh& mesh, float time, ShadingMode mode) noexcept;
-
   public:
    void DrawScene(const Scene& scene, ShadingMode mode) noexcept;
 
   private:
    void DrawSceneNode(const SceneNode& node, ShadingMode mode) noexcept;
+   void DrawMesh(const Mesh& mesh, const glm::mat4& transform, ShadingMode mode, const Color& color, bool emissive) noexcept;
 
   public:
    bool LoadShader() noexcept;
 
    void SetCamera(const Camera& camera) noexcept;
+   void SetLight(const glm::vec3& position) noexcept;
    void SetShadingMode(ShadingMode mode) noexcept;
 };
 

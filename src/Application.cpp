@@ -100,6 +100,7 @@ bool Application::Initialize() {
 
    LoadMeshes();
    m_starfield.Initialize();
+   m_solar_system.Build(m_scene, &m_sphere_mesh);
    bool shaders_loaded = LoadShaders();
 
    return shaders_loaded;
@@ -218,6 +219,9 @@ void Application::Update(float dt) {
    if (!m_stop_time) {
       m_time += dt;
    }
+
+   m_solar_system.Update(m_time);
+   m_scene.UpdateTransforms();
 }
 
 // ======================== Rendering ========================
@@ -294,11 +298,15 @@ void Application::Render() {
 
    m_starfield.Render(m_camera.GetPerspectiveMatrix() * glm::mat4 {glm::mat3 {view}}, m_time);
 
+   Shader::BindDefaultProgram();
+   m_solar_system.DrawOrbits();
+
    m_renderer.SetCamera(m_camera);
+   m_renderer.SetLight(m_solar_system.GetSunPosition());
 
    const ShadingMode shading_mode = static_cast<ShadingMode>(m_shading_mode);
 
-   m_renderer.DrawSolarSystem(m_sphere_mesh, m_time, shading_mode);
+   m_renderer.DrawScene(m_scene, shading_mode);
    m_renderer.Draw(m_beethoven_mesh, BEETHOVEN_TRANSFORM, shading_mode, BEETHOVEN_COLOR);
    m_renderer.Draw(m_gear_mesh, GEAR_TRANSFORM, shading_mode, GEAR_COLOR);
 

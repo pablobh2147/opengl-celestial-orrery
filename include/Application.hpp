@@ -3,6 +3,8 @@
 #include "Camera.hpp"
 #include "Mesh.hpp"
 #include "Renderer.hpp"
+#include "Scene.hpp"
+#include "SolarSystem.hpp"
 #include "Starfield.hpp"
 #include "glm/fwd.hpp"
 
@@ -65,6 +67,10 @@ class Application {
    Mesh m_beethoven_mesh;
    Mesh m_gear_mesh;
    Starfield m_starfield;
+
+   // Scene
+   Scene m_scene;
+   SolarSystem m_solar_system;
 
    // Shaders
    Renderer m_renderer;
