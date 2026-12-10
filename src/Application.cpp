@@ -214,10 +214,12 @@ void Application::PickObjectAt(double window_x, double window_y) {
    if (pixel_x < 0.0 || pixel_y < 0.0) return;
 
    uint32_t object_id = 0;
-   m_framebuffer.GetObjectAt(static_cast<uint32_t>(pixel_x), static_cast<uint32_t>(pixel_y), &object_id, nullptr);
+   uint32_t triangle_idx = 0;
+   m_framebuffer.GetObjectAt(static_cast<uint32_t>(pixel_x), static_cast<uint32_t>(pixel_y), &object_id, &triangle_idx);
 
-   // 0 is the background: clicking empty space keeps the current target
+   // 0 is the background: clicking empty space keeps the current selection and target
    if (m_scene.GetById(object_id) != nullptr) {
+      m_scene.Select(object_id, static_cast<int32_t>(triangle_idx));
       m_camera_target_node = object_id;
    }
 }
@@ -285,7 +287,8 @@ void Application::Render() {
    m_framebuffer.BlitToScreen();
 
    // Drawn on the window, after the blit, so the ID texture is only read, never attached
-   m_outline_pass.Render(m_framebuffer.GetIdTexture(), m_camera_target_node, OUTLINE_COLOR, OUTLINE_THICKNESS);
+   // (OutlinePass skips node 0, i.e. no selection)
+   m_outline_pass.Render(m_framebuffer.GetIdTexture(), m_scene.GetSelection().object_id, OUTLINE_COLOR, OUTLINE_THICKNESS);
    Shader::BindDefaultProgram();
 }
 

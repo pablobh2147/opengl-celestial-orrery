@@ -46,9 +46,12 @@ class Renderer {
    UniformLocation m_object_color_loc;
    UniformLocation m_shading_mode_loc;
    UniformLocation m_object_id_loc;
+   UniformLocation m_selected_triangle_loc;
 
   public:
-   void DrawMesh(const Mesh& mesh, const glm::mat4& transform, ShadingMode mode, const Color& color = Color(1, 1, 1), bool emissive = false, uint32_t object_id = 0) noexcept;
+   // selected_triangle: gl_PrimitiveID of the triangle to highlight, or Selection::NO_TRIANGLE
+   void DrawMesh(const Mesh& mesh, const glm::mat4& transform, ShadingMode mode, const Color& color = Color(1, 1, 1), bool emissive = false, uint32_t object_id = 0,
+                 int32_t selected_triangle = Selection::NO_TRIANGLE) noexcept;
    inline void DrawMesh(const Mesh& mesh, const Transform& transform, ShadingMode mode, const Color& color = Color(1, 1, 1)) noexcept {
       DrawMesh(mesh, transform.ToMatrix(), mode, color);
    }
@@ -57,7 +60,7 @@ class Renderer {
    void DrawScene(const Scene& scene, ShadingMode mode) noexcept;
 
   private:
-   void DrawSceneNode(const SceneNode& node, ShadingMode mode) noexcept;
+   void DrawSceneNode(const SceneNode& node, ShadingMode mode, const Selection& selection) noexcept;
 
   public:
    bool LoadShader() noexcept;

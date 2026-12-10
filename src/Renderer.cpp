@@ -20,27 +20,30 @@ constexpr float SHININESS = 32.0f;
 
 }  // namespace
 
-void Renderer::DrawMesh(const Mesh& mesh, const glm::mat4& transform, ShadingMode mode, const Color& color, bool emissive, uint32_t object_id) noexcept {
+void Renderer::DrawMesh(const Mesh& mesh, const glm::mat4& transform, ShadingMode mode, const Color& color, bool emissive, uint32_t object_id, int32_t selected_triangle) noexcept {
    SetShadingMode(mode);
    m_shader.SetUniform1f(m_ambient_strength_loc, emissive ? 1.0f : AMBIENT_STRENGTH);
    m_shader.SetUniform1f(m_specular_strength_loc, emissive ? 0.0f : SPECULAR_STRENGTH);
    m_shader.SetUniformMat4f(m_model_mat_loc, transform);
    m_shader.SetUniformVec3f(m_object_color_loc, color);
    m_shader.SetUniformInt(m_object_id_loc, static_cast<int32_t>(object_id));
+   m_shader.SetUniformInt(m_selected_triangle_loc, selected_triangle);
    mesh.Render(GL_TRIANGLES);
 }
 
 void Renderer::DrawScene(const Scene& scene, ShadingMode mode) noexcept {
-   DrawSceneNode(scene.GetRoot(), mode);
+   DrawSceneNode(scene.GetRoot(), mode, scene.GetSelection());
 }
 
-void Renderer::DrawSceneNode(const SceneNode& node, ShadingMode mode) noexcept {
+void Renderer::DrawSceneNode(const SceneNode& node, ShadingMode mode, const Selection& selection) noexcept {
    if (node.mesh != nullptr) {
-      DrawMesh(*node.mesh, node.world_transform, mode, node.color, node.emissive, node.id);
+      // Triangle indices are per mesh, so only the selected node gets its triangle highlighted
+      const int32_t selected_triangle = (selection.HasTriangle() && selection.object_id == node.id) ? selection.triangle_idx : Selection::NO_TRIANGLE;
+      DrawMesh(*node.mesh, node.world_transform, mode, node.color, node.emissive, node.id, selected_triangle);
    }
 
    for (const auto& child : node.children) {
-      DrawSceneNode(*child, mode);
+      DrawSceneNode(*child, mode, selection);
    }
 }
 
@@ -61,6 +64,7 @@ bool Renderer::LoadShader() noexcept {
       m_object_color_loc = m_shader.GetUniformLocation("object_color");
       m_shading_mode_loc = m_shader.GetUniformLocation("shading_mode");
       m_object_id_loc = m_shader.GetUniformLocation("u_object_id");
+      m_selected_triangle_loc = m_shader.GetUniformLocation("u_selected_triangle");
    }
 
    return loaded;

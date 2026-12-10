@@ -24,7 +24,9 @@ uniform float shininess;
 uniform vec3 object_color;
 uniform int shading_mode;
 const float u_ambient = 0.1;
-const int u_selected_index = -1;
+const vec3 SELECTED_TRIANGLE_COLOR = vec3(1.0, 1.0, 0.0);
+
+uniform int u_selected_triangle;  // -1 = none
 
 uniform int u_object_id;
 
@@ -81,8 +83,8 @@ vec3 mode_phong() {
 void main() {
    vec3 result;
 
-   if (gl_PrimitiveID == u_selected_index) {
-      result = vec3(1.0, 1.0, 0.0);
+   if (gl_PrimitiveID == u_selected_triangle) {
+      result = SELECTED_TRIANGLE_COLOR;
    } else {
       switch (shading_mode) {
       case SHADING_MODE_CHESS:
