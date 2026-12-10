@@ -55,14 +55,14 @@ bool Renderer::LoadShader() noexcept {
 
       m_camera_mat_loc = m_shader.GetUniformLocation("u_camera_mat");
       m_model_mat_loc = m_shader.GetUniformLocation("u_model_mat");
-      m_light_pos_loc = m_shader.GetUniformLocation("light_pos");
-      m_view_pos_loc = m_shader.GetUniformLocation("view_pos");
-      m_light_color_loc = m_shader.GetUniformLocation("light_color");
-      m_specular_strength_loc = m_shader.GetUniformLocation("specular_strength");
-      m_ambient_strength_loc = m_shader.GetUniformLocation("ambient_strength");
-      m_shininess_loc = m_shader.GetUniformLocation("shininess");
-      m_object_color_loc = m_shader.GetUniformLocation("object_color");
-      m_shading_mode_loc = m_shader.GetUniformLocation("shading_mode");
+      m_light_pos_loc = m_shader.GetUniformLocation("u_light_pos");
+      m_view_pos_loc = m_shader.GetUniformLocation("u_view_pos");
+      m_light_color_loc = m_shader.GetUniformLocation("u_light_color");
+      m_specular_strength_loc = m_shader.GetUniformLocation("u_specular_strength");
+      m_ambient_strength_loc = m_shader.GetUniformLocation("u_ambient_strength");
+      m_shininess_loc = m_shader.GetUniformLocation("u_shininess");
+      m_object_color_loc = m_shader.GetUniformLocation("u_object_color");
+      m_shading_mode_loc = m_shader.GetUniformLocation("u_shading_mode");
       m_object_id_loc = m_shader.GetUniformLocation("u_object_id");
       m_selected_triangle_loc = m_shader.GetUniformLocation("u_selected_triangle");
    }

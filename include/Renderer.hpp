@@ -29,8 +29,8 @@ inline constexpr int32_t SHADING_MODE_COUNT = 6;
 
 class Renderer {
   private:
-   static constexpr const char* VERTEX_SHADER_PATH = "shader/basic.vert";
-   static constexpr const char* FRAGMENT_SHADER_PATH = "shader/basic.frag";
+   static constexpr const char* VERTEX_SHADER_PATH = "shader/mesh.vert";
+   static constexpr const char* FRAGMENT_SHADER_PATH = "shader/mesh.frag";
 
   private:
    Shader m_shader;

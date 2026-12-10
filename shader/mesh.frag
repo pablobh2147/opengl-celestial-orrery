@@ -15,15 +15,15 @@ in vec3 v_normal;
 in vec3 v_gouraud_color;
 
 
-uniform vec3 light_pos;
-uniform vec3 view_pos;
-uniform vec3 light_color;
-uniform float specular_strength;
-uniform float ambient_strength;
-uniform float shininess;
-uniform vec3 object_color;
-uniform int shading_mode;
-const float u_ambient = 0.1;
+uniform vec3 u_light_pos;
+uniform vec3 u_view_pos;
+uniform vec3 u_light_color;
+uniform float u_specular_strength;
+uniform float u_ambient_strength;
+uniform float u_shininess;
+uniform vec3 u_object_color;
+uniform int u_shading_mode;
+const float MIN_DIFFUSE = 0.1;
 const vec3 SELECTED_TRIANGLE_COLOR = vec3(1.0, 1.0, 0.0);
 
 uniform int u_selected_triangle;  // -1 = none
@@ -35,7 +35,7 @@ vec3 get_face_normal() {
 }
 
 vec3 mode_solid() {
-   return object_color;
+   return u_object_color;
 }
 
 vec3 mode_chess() {
@@ -44,12 +44,12 @@ vec3 mode_chess() {
 
 vec3 mode_flat() {
    vec3 normal = get_face_normal();
-   float diff = max(dot(normal, normalize(light_pos - v_frag_pos)), u_ambient);
-   return diff * light_color;
+   float diff = max(dot(normal, normalize(u_light_pos - v_frag_pos)), MIN_DIFFUSE);
+   return diff * u_light_color;
 }
 
 vec3 mode_flat_colored() {
-   return mode_flat() * object_color;
+   return mode_flat() * u_object_color;
 }
 
 vec3 mode_gouraud() {
@@ -61,23 +61,23 @@ vec3 mode_phong() {
    // vec3 normal = get_face_normal();
    vec3 normal = normalize(v_normal);
 
-   vec3 light_dir = normalize(light_pos - v_frag_pos);
-   vec3 view_dir = normalize(view_pos - v_frag_pos);
+   vec3 light_dir = normalize(u_light_pos - v_frag_pos);
+   vec3 view_dir = normalize(u_view_pos - v_frag_pos);
 
    // Ambient
-   vec3 ambient = ambient_strength * light_color;
+   vec3 ambient = u_ambient_strength * u_light_color;
 
    // Diffuse
-   float diff = max(dot(normal, light_dir), u_ambient);
-   vec3 diffuse = diff * light_color;
+   float diff = max(dot(normal, light_dir), MIN_DIFFUSE);
+   vec3 diffuse = diff * u_light_color;
 
    // Specular
    vec3 reflect_dir = reflect(-light_dir, normal);
-   float spec = pow(max(dot(view_dir, reflect_dir), 0.0), shininess);
-   vec3 specular = specular_strength * spec * light_color;
+   float spec = pow(max(dot(view_dir, reflect_dir), 0.0), u_shininess);
+   vec3 specular = u_specular_strength * spec * u_light_color;
 
    // Result
-   return (ambient + diffuse + specular) * object_color;
+   return (ambient + diffuse + specular) * u_object_color;
 }
 
 void main() {
@@ -86,7 +86,7 @@ void main() {
    if (gl_PrimitiveID == u_selected_triangle) {
       result = SELECTED_TRIANGLE_COLOR;
    } else {
-      switch (shading_mode) {
+      switch (u_shading_mode) {
       case SHADING_MODE_CHESS:
          result = mode_chess();
          break;
