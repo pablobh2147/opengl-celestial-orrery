@@ -41,7 +41,7 @@ void DrawGrid(int32_t half_lines, float spacing) {
    glEnd();
 }
 
-void DrawCircle(const glm::vec3& center, float radius, const glm::vec3& color, int32_t segments) {
+void DrawCircle(const glm::vec3& center, float radius, const Color& color, int32_t segments) {
    const float angle_step = 2.0F * std::numbers::pi_v<float> / static_cast<float>(segments);
 
    glBegin(GL_LINE_LOOP);

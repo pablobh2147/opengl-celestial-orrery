@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "Shader.hpp"
+#include "Types.hpp"
 
 namespace orrery {
 
@@ -24,17 +25,17 @@ class Starfield {
    static constexpr float MIN_BRIGHTNESS = 0.1F;
    static constexpr float MAX_BRIGHTNESS = 0.5F;
 
-   static constexpr std::array<glm::vec3, 5> STAR_COLORS {
-       glm::vec3 {1.0F,  1.0F,  1.0F }, // White
-       glm::vec3 {0.78F, 0.86F, 1.0F }, // Blue-white
-       glm::vec3 {1.0F,  0.94F, 0.78F}, // Warm yellow
-       glm::vec3 {1.0F,  0.78F, 0.59F}, // Orange
-       glm::vec3 {0.71F, 0.78F, 1.0F }, // Cool blue
+   static constexpr std::array<Color, 5> STAR_COLORS {
+       Color {1.0F,  1.0F,  1.0F }, // White
+       Color {0.78F, 0.86F, 1.0F }, // Blue-white
+       Color {1.0F,  0.94F, 0.78F}, // Warm yellow
+       Color {1.0F,  0.78F, 0.59F}, // Orange
+       Color {0.71F, 0.78F, 1.0F }, // Cool blue
    };
 
    struct Star {
       glm::vec3 position;
-      glm::vec3 color;
+      Color color;
       float twinkle_speed;
       float twinkle_phase;
       float brightness;

@@ -23,7 +23,7 @@ struct CelestialBody {
    float radius;
    float orbit_radius;
    float orbit_speed;  // radians per second
-   glm::vec3 color;
+   Color color;
    int parent;  // index in SOLAR_SYSTEM of the body it orbits
 };
 
