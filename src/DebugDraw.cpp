@@ -81,6 +81,14 @@ void DebugDraw::AddGrid(int32_t half_lines, float spacing) {
    }
 }
 
+void DebugDraw::AddCross(const glm::vec3& center, float half_size, const Color& color) {
+   for (int32_t axis = 0; axis < 3; ++axis) {
+      glm::vec3 offset {0.0f};
+      offset[axis] = half_size;
+      AddLine(center - offset, center + offset, color);
+   }
+}
+
 void DebugDraw::AddCircle(const glm::vec3& center, float radius, const Color& color, int32_t segments) {
    const float angle_step = 2.0F * std::numbers::pi_v<float> / static_cast<float>(segments);
 

@@ -4,6 +4,7 @@
 // GLFW must be included after glad
 #include <GLFW/glfw3.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <glm/glm.hpp>
@@ -28,6 +29,14 @@ constexpr float SCROLL_ZOOM_STEP = 0.9f;    // zoom factor per scroll notch
 constexpr double CLICK_MAX_MOVE = 4.0;      // pixels the mouse may move for a press to count as a click
 
 constexpr Color CLEAR_COLOR {0.02f, 0.02f, 0.06f};
+
+// The directional light is at infinity (w = 0)
+constexpr glm::vec4 WHITE_LIGHT_POSITION {1.0f, 1.0f, 1.0f, 0.0f};
+constexpr Color MAGENTA_COLOR {1.0f, 0.0f, 1.0f};
+constexpr float MAGENTA_LIGHT_ORBIT_RADIUS = 5.0f;
+constexpr float MAGENTA_LIGHT_HEIGHT = 2.5f;
+constexpr float MAGENTA_LIGHT_SPEED = 0.8f;  // radians per second
+constexpr float LIGHT_MARKER_SIZE = 0.15f;
 
 constexpr Color OUTLINE_COLOR = ColorFromRGB(0x5fd7e5);
 constexpr int OUTLINE_THICKNESS = 2;  // pixels
@@ -63,6 +72,7 @@ bool Application::Initialize() {
 
    glfwSetWindowUserPointer(m_window, this);
    glfwSetFramebufferSizeCallback(m_window, FramebufferSizeCallback);
+   glfwSetKeyCallback(m_window, KeyCallback);
    glfwSetScrollCallback(m_window, ScrollCallback);
 
    int fb_width = 0, fb_height = 0;
@@ -74,6 +84,10 @@ bool Application::Initialize() {
    glEnable(GL_CULL_FACE);
    glCullFace(GL_BACK);
    glFrontFace(GL_CCW);
+
+   m_sun_light = m_scene.AddLight({});
+   m_white_light = m_scene.AddLight({.position = WHITE_LIGHT_POSITION, .enabled = false});
+   m_magenta_light = m_scene.AddLight({.color = MAGENTA_COLOR, .enabled = false});
 
    m_solar_system.Initialize(m_scene);
    m_starfield.Initialize();
@@ -89,6 +103,7 @@ void Application::Shutdown() {
    m_starfield.Destroy();
    m_debug_draw.Destroy();
    m_outline_pass.Destroy();
+   m_renderer.Destroy();
    m_framebuffer.Destroy();
 
    if (m_window) {
@@ -119,10 +134,6 @@ void Application::Run() {
 
 void Application::ProcessInput(float dt) {
    auto down = [this](int key) { return glfwGetKey(m_window, key) == GLFW_PRESS; };
-
-   if (down(GLFW_KEY_ESCAPE)) {
-      glfwSetWindowShouldClose(m_window, GLFW_TRUE);
-   }
 
    // Keyboard orbit: A/D or Left/Right = yaw, W/S or Up/Down = pitch
    float yaw = 0.0f, pitch = 0.0f;
@@ -164,37 +175,59 @@ void Application::ProcessInput(float dt) {
       m_camera.Zoom(std::pow(SCROLL_ZOOM_STEP, vertical_scroll));
       vertical_scroll = 0.0f;
    }
+}
 
-   // Shader reload
-   if (down(GLFW_KEY_R)) LoadShaders();
+void Application::OnKeyPressed(int key) {
+   PolygonMode& polygon_mode = m_render_settings.polygon_mode;
+   ShadingMode& shading_mode = m_render_settings.shading_mode;
 
-   if (down(GLFW_KEY_1)) m_stop_time = true;
-   if (down(GLFW_KEY_2)) m_stop_time = false;
+   switch (key) {
+      // Application
+      case GLFW_KEY_ESCAPE: glfwSetWindowShouldClose(m_window, GLFW_TRUE); break;
+      case GLFW_KEY_R: LoadShaders(); break;
 
-   // static bool prev_pressed = false;
+      // Animation
+      case GLFW_KEY_1: m_stop_time = true; break;
+      case GLFW_KEY_2: m_stop_time = false; break;
 
-   // if (down(GLFW_KEY_SPACE)) {
-   //    if (!prev_pressed) {
-   //       m_following_target = (m_following_target + 1) % SOLAR_SYSTEM.size();
-   //    }
-   //    prev_pressed = true;
-   // } else {
-   //    prev_pressed = false;
-   // }
+      // Camera projection
+      case GLFW_KEY_C: m_camera.SetOrtho(false); break;
+      case GLFW_KEY_V: m_camera.SetOrtho(true); break;
 
-   static bool prev_pressed_shading = false;
+      // Drawing modes
+      case GLFW_KEY_P: polygon_mode = PolygonMode::Points; break;
+      case GLFW_KEY_L: polygon_mode = PolygonMode::Wireframe; break;
+      case GLFW_KEY_F: polygon_mode = PolygonMode::Fill; break;
+      case GLFW_KEY_SPACE: shading_mode = static_cast<ShadingMode>((static_cast<int32_t>(shading_mode) + 1) % SHADING_MODE_COUNT); break;
 
-   if (down(GLFW_KEY_SPACE)) {
-      if (!prev_pressed_shading) {
-         m_shading_mode = (m_shading_mode + 1) % SHADING_MODE_COUNT;
-      }
-      prev_pressed_shading = true;
-   } else {
-      prev_pressed_shading = false;
+      // Lights and materials
+      case GLFW_KEY_J: m_scene.GetLight(m_white_light).Toggle(); break;
+      case GLFW_KEY_K: m_scene.GetLight(m_magenta_light).Toggle(); break;
+      case GLFW_KEY_M: CycleMaterial(); break;
+
+      default: break;
+   }
+}
+
+void Application::CycleMaterial() noexcept {
+   auto next = [](const Material* current) -> const Material* {
+      if (current == nullptr) return MATERIAL_PRESETS.front();
+
+      const auto* it = std::find(MATERIAL_PRESETS.begin(), MATERIAL_PRESETS.end(), current);
+      return (it == MATERIAL_PRESETS.end() || it + 1 == MATERIAL_PRESETS.end()) ? nullptr : *(it + 1);
+   };
+
+   // Emissive objects (the sun) always keep their material
+   if (SceneNode* selected = m_scene.GetById(m_scene.GetSelection().object_id)) {
+      if (!selected->material.IsEmissive()) selected->material_override = next(selected->material_override);
+      return;
    }
 
-   if (down(GLFW_KEY_V)) m_camera.SetOrtho(true);
-   if (down(GLFW_KEY_C)) m_camera.SetOrtho(false);
+   m_scene_material = next(m_scene_material);
+   for (uint32_t id = 1; id <= m_scene.GetNodeCount(); ++id) {
+      SceneNode* node = m_scene.GetById(id);
+      if (!node->material.IsEmissive()) node->material_override = m_scene_material;
+   }
 }
 
 void Application::PickObjectAt(double window_x, double window_y) {
@@ -217,7 +250,9 @@ void Application::PickObjectAt(double window_x, double window_y) {
 
    // 0 is the background: clicking empty space keeps the current selection and target
    if (m_scene.GetById(object_id) != nullptr) {
-      m_scene.Select(object_id, static_cast<int32_t>(triangle_idx));
+      // In points mode the second value is the index of a vertex, not of a triangle
+      const bool has_triangle = m_render_settings.polygon_mode != PolygonMode::Points;
+      m_scene.Select(object_id, has_triangle ? static_cast<int32_t>(triangle_idx) : Selection::NO_TRIANGLE);
       m_camera_target_node = object_id;
    }
 }
@@ -231,9 +266,22 @@ void Application::Update(float dt) {
 
    m_solar_system.Update(m_time);
    m_scene.UpdateTransforms();
+   UpdateLights();
 
    SceneNode* target_node = m_scene.GetById(m_camera_target_node);
    m_camera.SetTarget(target_node != nullptr ? target_node->GetWorldPosition() : glm::vec3(0.0F));
+}
+
+void Application::UpdateLights() noexcept {
+   m_scene.GetLight(m_sun_light).position = glm::vec4(m_solar_system.GetSunPosition(), 1.0f);
+
+   const float angle = m_time * MAGENTA_LIGHT_SPEED;
+   m_scene.GetLight(m_magenta_light).position = {
+       MAGENTA_LIGHT_ORBIT_RADIUS * std::cos(angle),
+       MAGENTA_LIGHT_HEIGHT,
+       MAGENTA_LIGHT_ORBIT_RADIUS * std::sin(angle),
+       1.0f,
+   };
 }
 
 // ======================== Rendering ========================
@@ -260,15 +308,16 @@ void Application::Render() {
    m_debug_draw.AddGrid(20, 1.0f);
    m_debug_draw.AddAxes(3.0f);
    m_solar_system.DrawOrbits(m_debug_draw);
+   const Light& magenta_light = m_scene.GetLight(m_magenta_light);
+   if (magenta_light.enabled) {
+      m_debug_draw.AddCross(glm::vec3(magenta_light.position), LIGHT_MARKER_SIZE, magenta_light.color);
+   }
    m_debug_draw.Render(m_camera.GetProjectionMatrix() * view);
 
    m_renderer.SetCamera(m_camera);
-   m_renderer.SetLight(m_solar_system.GetSunPosition());
-
-   const ShadingMode shading_mode = static_cast<ShadingMode>(m_shading_mode);
 
    m_framebuffer.SetIdOutput(true);
-   m_renderer.DrawScene(m_scene, shading_mode);
+   m_renderer.DrawScene(m_scene, m_render_settings);
 
    m_framebuffer.BlitToScreen();
 
@@ -291,6 +340,13 @@ void Application::FramebufferSizeCallback(GLFWwindow* window, int width, int hei
    auto* app = static_cast<Application*>(glfwGetWindowUserPointer(window));
    if (app) {
       app->OnFramebufferResize(width, height);
+   }
+}
+
+void Application::KeyCallback(GLFWwindow* window, int key, int /*scancode*/, int action, int /*mods*/) {
+   auto* app = static_cast<Application*>(glfwGetWindowUserPointer(window));
+   if (app && action == GLFW_PRESS) {
+      app->OnKeyPressed(key);
    }
 }
 

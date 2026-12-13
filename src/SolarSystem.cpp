@@ -89,7 +89,7 @@ glm::vec3 WorldPosition(const SceneNode& node) noexcept {
 SceneNode* AddPart(Scene& scene, SceneNode* parent, Mesh* mesh, const Transform& transform, const Color& color) noexcept {
    SceneNode* node = scene.CreateNode(parent, mesh);
    node->transform = transform;
-   node->color = color;
+   node->material = Material::FromColor(color);
    return node;
 }
 
@@ -166,7 +166,7 @@ void SolarSystem::BuildOrrery(Scene& scene) noexcept {
          // The sun: fixed on top of the central column, its light is inside it so it is drawn unlit.
          nodes.hub = scene.CreateNode(&scene.GetRoot());
          nodes.body = AddPart(scene, nodes.hub, &m_sphere_mesh, Transform {.scale = glm::vec3 {body.radius}}, body.color);
-         nodes.body->emissive = true;
+         nodes.body->material = Material::Emissive(body.color);
          post_radius[i] = COLUMN_RADIUS;
          continue;
       }

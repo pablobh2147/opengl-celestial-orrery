@@ -37,6 +37,7 @@ class Shader {
 
    void SetUniformMat4f(UniformLocation location, const glm::mat4& matrix) const noexcept;
    void SetUniformVec3f(UniformLocation location, const glm::vec3& vector) const noexcept;
+   void SetUniformVec4f(UniformLocation location, const glm::vec4& vector) const noexcept;
    void SetUniform1f(UniformLocation location, float value) const noexcept;
    void SetUniformBool(UniformLocation location, bool value) const noexcept;
    void SetUniformInt(UniformLocation location, int32_t value) const noexcept;
@@ -49,6 +50,8 @@ class Shader {
 
 // ======================== Shader Loading ========================
 
+// The files can contain `#include "file"` lines, with the path relative to the shader that includes it.
+// Included files are pasted as they are: they can't include others.
 bool LoadShaderFromFiles(Shader& shader, const char* vertex_path, const char* fragment_path) noexcept;
 
 }  // namespace orrery

@@ -1,11 +1,15 @@
 #include "Shader.hpp"
 
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <iostream>
 #include <iterator>
+#include <sstream>
+#include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -122,6 +126,7 @@ UniformLocation Shader::GetUniformLocation(const char* name) noexcept { return g
 
 void Shader::SetUniformMat4f(UniformLocation location, const glm::mat4& matrix) const noexcept { glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(matrix)); }
 void Shader::SetUniformVec3f(UniformLocation location, const glm::vec3& vector) const noexcept { glUniform3f(location, vector.x, vector.y, vector.z); }
+void Shader::SetUniformVec4f(UniformLocation location, const glm::vec4& vector) const noexcept { glUniform4f(location, vector.x, vector.y, vector.z, vector.w); }
 void Shader::SetUniform1f(UniformLocation location, float value) const noexcept { glUniform1f(location, value); }
 void Shader::SetUniformBool(UniformLocation location, bool value) const noexcept { glUniform1i(location, value ? GL_TRUE : GL_FALSE); }
 void Shader::SetUniformInt(UniformLocation location, int32_t value) const noexcept { glUniform1i(location, value); }
@@ -135,17 +140,43 @@ void Shader::BindDefaultProgram() noexcept { glUseProgram(0); }
 
 namespace {
 
-bool LoadFileContents(const char* filepath, std::vector<char>& buffer_out) {
+bool LoadFileContents(const std::filesystem::path& filepath, std::string& contents_out) {
    std::ifstream is(filepath, std::ios::binary);
 
    if (!is.is_open()) {
-      std::cerr << "Could not load file: " << filepath << '\n';
+      std::cerr << "Could not load file: " << filepath.string() << '\n';
       return false;
    }
 
-   auto buffer = std::vector<char>(std::istreambuf_iterator<char>(is), std::istreambuf_iterator<char>());
-   buffer.push_back('\0');  // Null-terminate buffer
-   buffer_out.swap(buffer);
+   contents_out.assign(std::istreambuf_iterator<char>(is), std::istreambuf_iterator<char>());
+   return true;
+}
+
+// Loads a shader, replacing its #include lines with the contents of the files
+bool LoadShaderSource(const std::filesystem::path& filepath, std::string& source_out) {
+   constexpr std::string_view INCLUDE = "#include \"";
+
+   std::string contents;
+   if (!LoadFileContents(filepath, contents)) return false;
+
+   std::istringstream lines(contents);
+   std::string line;
+   source_out.clear();
+
+   while (std::getline(lines, line)) {
+      const std::size_t name_end = line.rfind('"');
+
+      if (!line.starts_with(INCLUDE) || name_end < INCLUDE.size()) {
+         source_out += line + '\n';
+         continue;
+      }
+
+      const std::string name = line.substr(INCLUDE.size(), name_end - INCLUDE.size());
+      std::string included;
+      if (!LoadFileContents(filepath.parent_path() / name, included)) return false;
+
+      source_out += included;
+   }
 
    return true;
 }
@@ -153,10 +184,10 @@ bool LoadFileContents(const char* filepath, std::vector<char>& buffer_out) {
 }  // namespace
 
 bool LoadShaderFromFiles(Shader& shader, const char* vertex_path, const char* fragment_path) noexcept {
-   std::vector<char> vertex_src, fragment_src;
+   std::string vertex_src, fragment_src;
 
-   bool vert_load = LoadFileContents(vertex_path, vertex_src);
-   bool frag_load = LoadFileContents(fragment_path, fragment_src);
+   bool vert_load = LoadShaderSource(vertex_path, vertex_src);
+   bool frag_load = LoadShaderSource(fragment_path, fragment_src);
 
    if (!vert_load || !frag_load) {
       return false;
@@ -164,7 +195,7 @@ bool LoadShaderFromFiles(Shader& shader, const char* vertex_path, const char* fr
 
    Shader new_shader;
 
-   bool shader_loaded = new_shader.LoadShaderProgram(vertex_src.data(), fragment_src.data());
+   bool shader_loaded = new_shader.LoadShaderProgram(vertex_src.c_str(), fragment_src.c_str());
 
    if (shader_loaded) {
       shader = std::move(new_shader);

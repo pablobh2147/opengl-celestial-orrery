@@ -39,6 +39,7 @@ class DebugDraw {
    void AddLine(const glm::vec3& from, const glm::vec3& to, const Color& color);
    void AddAxes(float length = 1.0f);
    void AddGrid(int32_t half_lines = 10, float spacing = 1.0f);
+   void AddCross(const glm::vec3& center, float half_size, const Color& color);
    void AddCircle(const glm::vec3& center, float radius, const Color& color, int32_t segments = 96);
 
    void Render(const glm::mat4& camera_mat) noexcept;

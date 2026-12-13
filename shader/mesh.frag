@@ -1,5 +1,7 @@
 #version 330 core
 
+#include "lighting.glsl"
+
 const int SHADING_MODE_SOLID = 0;
 const int SHADING_MODE_CHESS = 1;
 const int SHADING_MODE_FLAT = 2;
@@ -15,16 +17,9 @@ flat in vec3 v_flat_pos;  // not interpolated: same value for the whole triangle
 in vec3 v_normal;
 in vec3 v_gouraud_color;
 
-
-uniform vec3 u_light_pos;
-uniform vec3 u_view_pos;
-uniform vec3 u_light_color;
-uniform float u_specular_strength;
-uniform float u_ambient_strength;
-uniform float u_shininess;
 uniform vec3 u_object_color;
 uniform int u_shading_mode;
-const float MIN_DIFFUSE = 0.1;
+
 const vec3 SELECTED_TRIANGLE_COLOR = vec3(1.0, 1.0, 0.0);
 
 uniform int u_selected_triangle;  // -1 = none
@@ -43,33 +38,16 @@ vec3 mode_chess() {
    return gl_PrimitiveID % 2 == 0 ? vec3(1.0, 1.0, 1.0) : vec3(0.0, 0.0, 0.0);
 }
 
-// Light reaching a surface point, before applying the object's color
-vec3 lighting(vec3 position, vec3 normal) {
-   vec3 light_dir = normalize(u_light_pos - position);
-   vec3 view_dir = normalize(u_view_pos - position);
-
-   // Ambient
-   vec3 ambient = u_ambient_strength * u_light_color;
-
-   // Diffuse
-   float diff = max(dot(normal, light_dir), MIN_DIFFUSE);
-   vec3 diffuse = diff * u_light_color;
-
-   // Specular
-   vec3 reflect_dir = reflect(-light_dir, normal);
-   float spec = pow(max(dot(view_dir, reflect_dir), 0.0), u_shininess);
-   vec3 specular = u_specular_strength * spec * u_light_color;
-
-   return ambient + diffuse + specular;
-}
-
-vec3 mode_flat() {
-   // Lit at one vertex with the face normal, so the whole triangle gets a single color
-   return lighting(v_flat_pos, get_face_normal());
-}
-
+// Lit at one vertex with the face normal, so the whole triangle gets a single color
 vec3 mode_flat_colored() {
-   return mode_flat() * u_object_color;
+   return lighting(v_flat_pos, get_face_normal(), u_material);
+}
+
+// Same as mode_flat_colored, but every object is made of the same white material
+vec3 mode_flat() {
+   vec3 emission = u_material.emission == vec3(0.0) ? vec3(0.0) : vec3(1.0);
+   Material white = Material(vec3(0.2), vec3(0.8), vec3(0.2), emission, 32.0);
+   return lighting(v_flat_pos, get_face_normal(), white);
 }
 
 vec3 mode_gouraud() {
@@ -78,7 +56,7 @@ vec3 mode_gouraud() {
 }
 
 vec3 mode_phong() {
-   return lighting(v_frag_pos, normalize(v_normal)) * u_object_color;
+   return lighting(v_frag_pos, normalize(v_normal), u_material);
 }
 
 void main() {

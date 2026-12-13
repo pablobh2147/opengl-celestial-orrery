@@ -1,96 +1,126 @@
 #include "Renderer.hpp"
 
+#include <glad/glad.h>
+
 #include <cstdint>
 #include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
+#include <string>
 
 #include "Camera.hpp"
 #include "Mesh.hpp"
 #include "Scene.hpp"
-#include "Types.hpp"
 
 namespace orrery {
 
-namespace {
-
-constexpr glm::vec3 LIGHT_COLOR {1.0f, 1.0f, 1.0f};
-constexpr float AMBIENT_STRENGTH = 0.1f;
-constexpr float SPECULAR_STRENGTH = 0.2f;
-constexpr float SHININESS = 32.0f;
-
-}  // namespace
-
-void Renderer::DrawMesh(const Mesh& mesh, const glm::mat4& transform, ShadingMode mode, const Color& color, bool emissive, uint32_t object_id, int32_t selected_triangle) noexcept {
-   SetShadingMode(mode);
-   m_shader.SetUniform1f(m_ambient_strength_loc, emissive ? 1.0f : AMBIENT_STRENGTH);
-   m_shader.SetUniform1f(m_specular_strength_loc, emissive ? 0.0f : SPECULAR_STRENGTH);
-   m_shader.SetUniformMat4f(m_model_mat_loc, transform);
-   m_shader.SetUniformVec3f(m_object_color_loc, color);
-   m_shader.SetUniformInt(m_object_id_loc, static_cast<int32_t>(object_id));
-   m_shader.SetUniformInt(m_selected_triangle_loc, selected_triangle);
-   mesh.Render(GL_TRIANGLES);
-}
-
-void Renderer::DrawScene(const Scene& scene, ShadingMode mode) noexcept {
-   DrawSceneNode(scene.GetRoot(), mode, scene.GetSelection());
-}
-
-void Renderer::DrawSceneNode(const SceneNode& node, ShadingMode mode, const Selection& selection) noexcept {
-   if (node.mesh != nullptr) {
-      // Triangle indices are per mesh, so only the selected node gets its triangle highlighted
-      const int32_t selected_triangle = (selection.HasTriangle() && selection.object_id == node.id) ? selection.triangle_idx : Selection::NO_TRIANGLE;
-      DrawMesh(*node.mesh, node.world_transform, mode, node.color, node.emissive, node.id, selected_triangle);
-   }
-
-   for (const auto& child : node.children) {
-      DrawSceneNode(*child, mode, selection);
-   }
-}
+// ======================== Lifecycle ========================
 
 bool Renderer::LoadShader() noexcept {
    bool loaded = LoadShaderFromFiles(m_shader, VERTEX_SHADER_PATH, FRAGMENT_SHADER_PATH);
 
    if (loaded) {
-      m_shader.Bind();
-
       m_camera_mat_loc = m_shader.GetUniformLocation("u_camera_mat");
       m_model_mat_loc = m_shader.GetUniformLocation("u_model_mat");
-      m_light_pos_loc = m_shader.GetUniformLocation("u_light_pos");
       m_view_pos_loc = m_shader.GetUniformLocation("u_view_pos");
-      m_light_color_loc = m_shader.GetUniformLocation("u_light_color");
-      m_specular_strength_loc = m_shader.GetUniformLocation("u_specular_strength");
-      m_ambient_strength_loc = m_shader.GetUniformLocation("u_ambient_strength");
-      m_shininess_loc = m_shader.GetUniformLocation("u_shininess");
       m_object_color_loc = m_shader.GetUniformLocation("u_object_color");
       m_shading_mode_loc = m_shader.GetUniformLocation("u_shading_mode");
       m_object_id_loc = m_shader.GetUniformLocation("u_object_id");
       m_selected_triangle_loc = m_shader.GetUniformLocation("u_selected_triangle");
+
+      m_light_count_loc = m_shader.GetUniformLocation("u_light_count");
+      for (std::size_t i = 0; i < MAX_LIGHTS; ++i) {
+         const std::string name = "u_lights[" + std::to_string(i) + "]";
+         m_light_locs[i].position = m_shader.GetUniformLocation((name + ".position").c_str());
+         m_light_locs[i].color = m_shader.GetUniformLocation((name + ".color").c_str());
+      }
+
+      m_material_locs.ambient = m_shader.GetUniformLocation("u_material.ambient");
+      m_material_locs.diffuse = m_shader.GetUniformLocation("u_material.diffuse");
+      m_material_locs.specular = m_shader.GetUniformLocation("u_material.specular");
+      m_material_locs.emission = m_shader.GetUniformLocation("u_material.emission");
+      m_material_locs.shininess = m_shader.GetUniformLocation("u_material.shininess");
    }
 
    return loaded;
 }
 
+void Renderer::Destroy() noexcept {
+   m_shader.Destroy();
+}
+
+// ======================== Frame State ========================
+
 void Renderer::SetCamera(const Camera& camera) noexcept {
-   const glm::mat4 projection = camera.GetProjectionMatrix();
-   const glm::mat4 view = camera.GetViewMatrix();
-
-   const glm::mat4 mvp = projection * view;
-
    m_shader.Bind();
-   m_shader.SetUniformMat4f(m_camera_mat_loc, mvp);
+   m_shader.SetUniformMat4f(m_camera_mat_loc, camera.GetProjectionMatrix() * camera.GetViewMatrix());
    m_shader.SetUniformVec3f(m_view_pos_loc, camera.GetPosition());
 }
 
-void Renderer::SetLight(const glm::vec3& position) noexcept {
-   m_shader.Bind();
-   m_shader.SetUniformVec3f(m_light_pos_loc, position);
-   m_shader.SetUniformVec3f(m_light_color_loc, LIGHT_COLOR);
-   m_shader.SetUniform1f(m_shininess_loc, SHININESS);
+void Renderer::SetLights(std::span<const Light> lights) noexcept {
+   std::size_t count = 0;
+   for (const Light& light : lights) {
+      if (!light.enabled || count == MAX_LIGHTS) continue;
+
+      m_shader.SetUniformVec4f(m_light_locs[count].position, light.position);
+      m_shader.SetUniformVec3f(m_light_locs[count].color, light.color);
+      ++count;
+   }
+
+   m_shader.SetUniformInt(m_light_count_loc, static_cast<int32_t>(count));
 }
 
-void Renderer::SetShadingMode(ShadingMode mode) noexcept {
+void Renderer::SetMaterial(const Material& material) noexcept {
+   m_shader.SetUniformVec3f(m_material_locs.ambient, material.ambient);
+   m_shader.SetUniformVec3f(m_material_locs.diffuse, material.diffuse);
+   m_shader.SetUniformVec3f(m_material_locs.specular, material.specular);
+   m_shader.SetUniformVec3f(m_material_locs.emission, material.emission);
+   m_shader.SetUniform1f(m_material_locs.shininess, material.shininess);
+}
+
+// ======================== Drawing ========================
+
+void Renderer::DrawScene(const Scene& scene, const RenderSettings& settings) noexcept {
+   const bool fill = settings.polygon_mode == PolygonMode::Fill;
+   const ShadingMode shading_mode = fill ? settings.shading_mode : ShadingMode::Solid;
+
    m_shader.Bind();
-   m_shader.SetUniformInt(m_shading_mode_loc, static_cast<int32_t>(mode));
+   m_shader.SetUniformInt(m_shading_mode_loc, static_cast<int32_t>(shading_mode));
+   SetLights(scene.GetLights());
+
+   if (settings.polygon_mode == PolygonMode::Wireframe) {
+      // Show the edges of the back faces too
+      glDisable(GL_CULL_FACE);
+      glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+   }
+   glPointSize(POINT_SIZE);
+
+   DrawSceneNode(scene.GetRoot(), settings.polygon_mode, scene.GetSelection());
+
+   glPointSize(1.0F);
+   glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+   glEnable(GL_CULL_FACE);
+}
+
+void Renderer::DrawSceneNode(const SceneNode& node, PolygonMode polygon_mode, const Selection& selection) noexcept {
+   if (node.mesh != nullptr) {
+      // Triangle indices are per mesh, so only the selected node gets its triangle highlighted
+      const bool highlight = polygon_mode == PolygonMode::Fill && selection.HasTriangle() && selection.object_id == node.id;
+
+      SetMaterial(node.GetMaterial());
+      m_shader.SetUniformMat4f(m_model_mat_loc, node.world_transform);
+      m_shader.SetUniformVec3f(m_object_color_loc, node.GetMaterial().color);
+      m_shader.SetUniformInt(m_object_id_loc, static_cast<int32_t>(node.id));
+      m_shader.SetUniformInt(m_selected_triangle_loc, highlight ? selection.triangle_idx : Selection::NO_TRIANGLE);
+
+      if (polygon_mode == PolygonMode::Points) {
+         node.mesh->RenderVertices();
+      } else {
+         node.mesh->Render(GL_TRIANGLES);
+      }
+   }
+
+   for (const auto& child : node.children) {
+      DrawSceneNode(*child, polygon_mode, selection);
+   }
 }
 
 }  // namespace orrery

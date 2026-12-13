@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -67,5 +68,63 @@ constexpr glm::quat MakeConstexprQuat(float pitch, float yaw, float roll) {
        cp * cy * sr - sp * sy * cr   // z
    );
 }
+
+// ======================== Material ========================
+
+struct Material {
+   Color color {1.0F};  // unlit color, for the solid, points and lines modes
+   Color ambient {0.2F};
+   Color diffuse {0.8F};
+   Color specular {0.2F};
+   Color emission {0.0F};
+   float shininess = 32.0F;
+
+   bool IsEmissive() const noexcept { return emission != Color {0.0F}; }
+
+   static constexpr Material FromColor(const Color& color) noexcept {
+      return Material {.color = color, .ambient = color * 0.2F, .diffuse = color * 0.8F, .specular = color * 0.2F};
+   }
+
+   // Always shown with this exact color, whatever the lights
+   static constexpr Material Emissive(const Color& color) noexcept {
+      return Material {.color = color, .ambient = Color {0.0F}, .diffuse = Color {0.0F}, .specular = Color {0.0F}, .emission = color};
+   }
+};
+
+inline constexpr Material GOLD_MATERIAL {
+    .color = {0.752F, 0.606F, 0.226F},
+    .ambient = {0.247F, 0.2F,   0.075F},
+    .diffuse = {0.752F, 0.606F, 0.226F},
+    .specular = {0.628F, 0.556F, 0.366F},
+    .shininess = 51.2F,
+};
+
+inline constexpr Material RUBY_MATERIAL {
+    .color = {0.614F, 0.041F, 0.041F},
+    .ambient = {0.175F, 0.012F, 0.012F},
+    .diffuse = {0.614F, 0.041F, 0.041F},
+    .specular = {0.728F, 0.627F, 0.627F},
+    .shininess = 76.8F,
+};
+
+inline constexpr Material EMERALD_MATERIAL {
+    .color = {0.076F, 0.614F, 0.076F},
+    .ambient = {0.022F, 0.175F, 0.022F},
+    .diffuse = {0.076F, 0.614F, 0.076F},
+    .specular = {0.633F, 0.728F, 0.633F},
+    .shininess = 76.8F,
+};
+
+inline constexpr std::array<const Material*, 3> MATERIAL_PRESETS {&GOLD_MATERIAL, &RUBY_MATERIAL, &EMERALD_MATERIAL};
+
+// ======================== Light ========================
+
+struct Light {
+   glm::vec4 position {0.0F, 0.0F, 0.0F, 1.0F};  // w = 0: at infinity, xyz is the direction towards the light
+   Color color {1.0F};
+   bool enabled = true;
+
+   void Toggle() noexcept { enabled = !enabled; }
+};
 
 }  // namespace orrery

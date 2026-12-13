@@ -20,10 +20,14 @@ struct SceneNode {
    glm::mat4 world_transform {1.0F};
 
    Mesh* mesh = nullptr;
-   Color color {1.0F};
-   bool emissive = false;  // drawn at full brightness, ignoring the light
+   Material material;
+   const Material* material_override = nullptr;  // replaces `material` while set
 
    std::vector<std::unique_ptr<SceneNode>> children;
+
+   const Material& GetMaterial() const noexcept {
+      return material_override != nullptr ? *material_override : material;
+   }
 
    void UpdateWorldMatrix(const glm::mat4& parent_world_transform) noexcept {
       world_transform = parent_world_transform * transform.ToMatrix();
@@ -55,6 +59,7 @@ class Scene {
   private:
    SceneNode m_root;
    std::vector<SceneNode*> m_nodes_by_id {nullptr};
+   std::vector<Light> m_lights;
    Selection m_selection;
 
   public:
@@ -76,6 +81,16 @@ class Scene {
    std::size_t GetNodeCount() const noexcept {
       return m_nodes_by_id.size() - 1;
    }
+
+   // Returns the index of the light, to use with GetLight
+   std::size_t AddLight(const Light& light) {
+      m_lights.push_back(light);
+      return m_lights.size() - 1;
+   }
+
+   Light& GetLight(std::size_t index) noexcept { return m_lights[index]; }
+   const Light& GetLight(std::size_t index) const noexcept { return m_lights[index]; }
+   const std::vector<Light>& GetLights() const noexcept { return m_lights; }
 
    void UpdateTransforms() noexcept {
       m_root.UpdateWorldMatrix(glm::mat4(1.0F));

@@ -1,9 +1,11 @@
 #pragma once
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
+#include <span>
 
 #include "Camera.hpp"
-#include "Mesh.hpp"
 #include "Scene.hpp"
 #include "Shader.hpp"
 #include "Types.hpp"
@@ -27,47 +29,61 @@ enum class ShadingMode : int32_t {
 
 inline constexpr int32_t SHADING_MODE_COUNT = 6;
 
+struct RenderSettings {
+   PolygonMode polygon_mode = PolygonMode::Fill;
+   ShadingMode shading_mode = ShadingMode::Solid;  // only used in fill mode, points and lines are always solid
+};
+
 class Renderer {
+  public:
+   static constexpr std::size_t MAX_LIGHTS = 4;  // same as in lighting.glsl
+
   private:
    static constexpr const char* VERTEX_SHADER_PATH = "shader/mesh.vert";
    static constexpr const char* FRAGMENT_SHADER_PATH = "shader/mesh.frag";
 
+   static constexpr float POINT_SIZE = 3.0F;  // pixels
+
+   struct LightLocations {
+      UniformLocation position = 0;
+      UniformLocation color = 0;
+   };
+
+   struct MaterialLocations {
+      UniformLocation ambient = 0;
+      UniformLocation diffuse = 0;
+      UniformLocation specular = 0;
+      UniformLocation emission = 0;
+      UniformLocation shininess = 0;
+   };
+
   private:
    Shader m_shader;
 
-   UniformLocation m_camera_mat_loc;
-   UniformLocation m_model_mat_loc;
-   UniformLocation m_light_pos_loc;
-   UniformLocation m_view_pos_loc;
-   UniformLocation m_light_color_loc;
-   UniformLocation m_specular_strength_loc;
-   UniformLocation m_ambient_strength_loc;
-   UniformLocation m_shininess_loc;
-   UniformLocation m_object_color_loc;
-   UniformLocation m_shading_mode_loc;
-   UniformLocation m_object_id_loc;
-   UniformLocation m_selected_triangle_loc;
-
-  public:
-   // selected_triangle: gl_PrimitiveID of the triangle to highlight, or Selection::NO_TRIANGLE
-   void DrawMesh(const Mesh& mesh, const glm::mat4& transform, ShadingMode mode, const Color& color = Color(1, 1, 1), bool emissive = false, uint32_t object_id = 0,
-                 int32_t selected_triangle = Selection::NO_TRIANGLE) noexcept;
-   inline void DrawMesh(const Mesh& mesh, const Transform& transform, ShadingMode mode, const Color& color = Color(1, 1, 1)) noexcept {
-      DrawMesh(mesh, transform.ToMatrix(), mode, color);
-   }
-
-  public:
-   void DrawScene(const Scene& scene, ShadingMode mode) noexcept;
-
-  private:
-   void DrawSceneNode(const SceneNode& node, ShadingMode mode, const Selection& selection) noexcept;
+   UniformLocation m_camera_mat_loc = 0;
+   UniformLocation m_model_mat_loc = 0;
+   UniformLocation m_view_pos_loc = 0;
+   UniformLocation m_object_color_loc = 0;
+   UniformLocation m_shading_mode_loc = 0;
+   UniformLocation m_object_id_loc = 0;
+   UniformLocation m_selected_triangle_loc = 0;
+   UniformLocation m_light_count_loc = 0;
+   std::array<LightLocations, MAX_LIGHTS> m_light_locs;
+   MaterialLocations m_material_locs;
 
   public:
    bool LoadShader() noexcept;
+   void Destroy() noexcept;
 
    void SetCamera(const Camera& camera) noexcept;
-   void SetLight(const glm::vec3& position) noexcept;
-   void SetShadingMode(ShadingMode mode) noexcept;
+
+   // Draws the nodes of the scene, lit by its first MAX_LIGHTS enabled lights
+   void DrawScene(const Scene& scene, const RenderSettings& settings) noexcept;
+
+  private:
+   void DrawSceneNode(const SceneNode& node, PolygonMode polygon_mode, const Selection& selection) noexcept;
+   void SetLights(std::span<const Light> lights) noexcept;
+   void SetMaterial(const Material& material) noexcept;
 };
 
 }  // namespace orrery
