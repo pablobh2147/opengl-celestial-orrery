@@ -247,8 +247,6 @@ void Application::ShowScene(std::size_t index) noexcept {
 }
 
 void Application::PickObjectAt(double window_x, double window_y) {
-   // Cursor positions are in window coordinates, which differ from pixels on HiDPI screens,
-   // and their origin is the top-left corner while OpenGL's is the bottom-left.
    int window_width = 0, window_height = 0;
    glfwGetWindowSize(m_window, &window_width, &window_height);
    if (window_width <= 0 || window_height <= 0) return;
@@ -264,12 +262,11 @@ void Application::PickObjectAt(double window_x, double window_y) {
    uint32_t triangle_idx = 0;
    m_framebuffer.GetObjectAt(static_cast<uint32_t>(pixel_x), static_cast<uint32_t>(pixel_y), &object_id, &triangle_idx);
 
-   // 0 is the background: clicking empty space keeps the current selection and target
    Scene& scene = *m_active_scene;
-   if (scene.GetById(object_id) != nullptr) {
-      // In points mode the second value is the index of a vertex, not of a triangle
-      const bool has_triangle = m_render_settings.polygon_mode != PolygonMode::Points;
-      scene.Select(object_id, has_triangle ? static_cast<int32_t>(triangle_idx) : Selection::NO_TRIANGLE);
+   if (object_id != 0 && scene.GetById(object_id) != nullptr) {
+      scene.Select(object_id, triangle_idx);
+   } else {
+      scene.ClearSelection();
    }
 }
 
