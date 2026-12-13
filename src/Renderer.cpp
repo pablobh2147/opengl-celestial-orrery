@@ -13,6 +13,16 @@
 
 namespace orrery {
 
+namespace {
+
+constexpr Material TEXTURED_MATERIAL = Material::FromColor({1.0F, 1.0F, 1.0F});
+
+constexpr bool IsTextured(ShadingMode mode) noexcept {
+   return mode == ShadingMode::Textured || mode == ShadingMode::TexturedFlat || mode == ShadingMode::TexturedGouraud;
+}
+
+}  // namespace
+
 // ======================== Lifecycle ========================
 
 bool Renderer::LoadShader() noexcept {
@@ -97,25 +107,28 @@ void Renderer::DrawScene(const Scene& scene, const RenderSettings& settings) noe
    }
    glPointSize(POINT_SIZE);
 
-   DrawSceneNode(scene.GetRoot(), settings.polygon_mode, scene.GetSelection());
+   DrawSceneNode(scene.GetRoot(), settings, scene.GetSelection());
 
    glPointSize(1.0F);
    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
    glEnable(GL_CULL_FACE);
 }
 
-void Renderer::DrawSceneNode(const SceneNode& node, PolygonMode polygon_mode, const Selection& selection) noexcept {
+void Renderer::DrawSceneNode(const SceneNode& node, const RenderSettings& settings, const Selection& selection) noexcept {
+   const PolygonMode polygon_mode = settings.polygon_mode;
+
    if (node.mesh != nullptr) {
-      // Triangle indices are per mesh, so only the selected node gets its triangle highlighted
       const bool highlight = polygon_mode == PolygonMode::Fill && selection.HasTriangle() && selection.object_id == node.id;
 
-      SetMaterial(node.GetMaterial());
+      const bool has_texture = node.texture != nullptr;
+      const bool use_white = has_texture && IsTextured(settings.shading_mode) && node.material_override == nullptr && !node.material.IsEmissive();
+
+      SetMaterial(use_white ? TEXTURED_MATERIAL : node.GetMaterial());
       m_shader.SetUniformMat4f(m_model_mat_loc, node.world_transform);
       m_shader.SetUniformVec3f(m_object_color_loc, node.GetMaterial().color);
       m_shader.SetUniformInt(m_object_id_loc, static_cast<int32_t>(node.id));
       m_shader.SetUniformInt(m_selected_triangle_loc, highlight ? selection.triangle_idx : Selection::NO_TRIANGLE);
 
-      const bool has_texture = node.texture != nullptr;
       m_shader.SetUniformBool(m_has_texture_loc, has_texture);
       if (has_texture) node.texture->Bind();
 
@@ -127,7 +140,7 @@ void Renderer::DrawSceneNode(const SceneNode& node, PolygonMode polygon_mode, co
    }
 
    for (const auto& child : node.children) {
-      DrawSceneNode(*child, polygon_mode, selection);
+      DrawSceneNode(*child, settings, selection);
    }
 }
 

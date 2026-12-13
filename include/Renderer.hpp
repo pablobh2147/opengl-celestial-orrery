@@ -84,7 +84,7 @@ class Renderer {
    void DrawScene(const Scene& scene, const RenderSettings& settings) noexcept;
 
   private:
-   void DrawSceneNode(const SceneNode& node, PolygonMode polygon_mode, const Selection& selection) noexcept;
+   void DrawSceneNode(const SceneNode& node, const RenderSettings& settings, const Selection& selection) noexcept;
    void SetCamera(const Camera& camera) noexcept;
    void SetLights(std::span<const Light> lights) noexcept;
    void SetMaterial(const Material& material) noexcept;
