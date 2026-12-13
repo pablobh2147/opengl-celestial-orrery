@@ -501,29 +501,31 @@ void GenerateNormals(std::span<Vertex> vertices, std::span<const uint32_t> indic
 
 namespace {
 
-// Wraps the texture around the Y axis: u is the angle and v is given by get_v(vertex).
-// The vertices on the seam are repeated, as they need both u = 0 and u = 1, and the ones on the axis have a different u in each triangle.
+// Wraps the texture around the Y axis, like the label of a bottle: u is the angle, from 0 to 1 in a full turn, and v is given by get_v(vertex).
+//
+// Two kinds of vertices need more than one u, so they are repeated:
+//   - The ones on the seam, where the image starts (u = 0) and ends (u = 1).
+//   - The ones on the axis, that don't have an angle: each triangle uses the one in its middle.
 template <typename GetV>
 void WrapTextureAroundAxis(MeshData& mesh_data, GetV get_v) {
-   constexpr float EPSILON = 1e-5F;
-   constexpr uint32_t NOT_REPEATED = std::numeric_limits<uint32_t>::max();
-
    std::vector<Vertex>& vertices = mesh_data.vertices;
-   const std::size_t original_count = vertices.size();
 
    auto is_on_axis = [](const Vertex& vertex) { return IsOnAxis({glm::length(glm::vec2 {vertex.position.x, vertex.position.z}), 0.0F}); };
 
+   // 1. u and v of each vertex, without repeating any
+
    for (Vertex& vertex : vertices) {
+      // atan2 goes from -pi to pi, so u is between -0.5 and 0.5 until the negative half is moved to 0.5 - 1
       float u = std::atan2(vertex.position.x, vertex.position.z) / (2.0F * std::numbers::pi_v<float>);
-      if (u < -EPSILON) u += 1.0F;
+      if (u < 0) u += 1.0F;
       vertex.uv = {std::max(u, 0.0F), get_v(vertex)};
    }
 
-   std::vector<uint32_t> repeated(original_count, NOT_REPEATED);  // copy of each vertex with u + 1
-
+   // 2. fix the triangles on the seam and on the axis
    for (std::size_t i = 0; i < mesh_data.indices.size(); i += 3) {
       const std::span<uint32_t, 3> triangle {&mesh_data.indices[i], 3};
 
+      // Range of u of the triangle, without the vertices on the axis
       float min_u = 1.0F, max_u = 0.0F;
       for (uint32_t index : triangle) {
          if (is_on_axis(vertices[index])) continue;
@@ -539,24 +541,23 @@ void WrapTextureAroundAxis(MeshData& mesh_data, GetV get_v) {
          Vertex copy = vertices[index];
 
          if (is_on_axis(copy)) {
-            copy.uv.x = (first_u + last_u) / 2.0F;
-            index = static_cast<uint32_t>(vertices.size());
-            vertices.push_back(copy);
+            copy.uv.x = (first_u + last_u) / 2.0F;  // between the other two vertices
          } else if (crosses_seam && copy.uv.x < 0.5F) {
-            uint32_t& repeated_index = repeated[index];
-            if (repeated_index == NOT_REPEATED) {
-               copy.uv.x += 1.0F;
-               repeated_index = static_cast<uint32_t>(vertices.size());
-               vertices.push_back(copy);
-            }
-            index = repeated_index;
+            copy.uv.x += 1.0F;  // from the start of the image to its end
+         } else {
+            continue;  // its u is already right
          }
+
+         // The triangle uses the copy instead of the original vertex
+         index = static_cast<uint32_t>(vertices.size());
+         vertices.push_back(copy);
       }
    }
 }
 
 }  // namespace
 
+// v is the height, from the lowest point to the highest one
 void GenerateCylindricalUvs(MeshData& mesh_data) {
    if (mesh_data.vertices.empty()) return;
 
@@ -569,6 +570,7 @@ void GenerateCylindricalUvs(MeshData& mesh_data) {
    WrapTextureAroundAxis(mesh_data, [&](const Vertex& vertex) { return height > 0.0F ? (vertex.position.y - min_y) / height : 0.0F; });
 }
 
+// v is the latitude, from the south pole to the north one, as in the maps of the planets
 void GenerateSphericalUvs(MeshData& mesh_data) {
    WrapTextureAroundAxis(mesh_data, [](const Vertex& vertex) {
       const float sin_latitude = glm::normalize(vertex.position).y;
