@@ -25,7 +25,6 @@ enum class ShadingMode : int32_t {
    FlatColored = 3,
    Gouraud = 4,
    Phong = 5,
-   // Objects without a texture are drawn as in Solid, FlatColored and Gouraud
    Textured = 6,
    TexturedFlat = 7,
    TexturedGouraud = 8,

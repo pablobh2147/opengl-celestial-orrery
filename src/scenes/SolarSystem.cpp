@@ -16,9 +16,9 @@ namespace {
 struct CelestialBody {
    float radius;
    float orbit_radius;
-   float orbit_speed;  // relative to the other bodies: radians per unit of PlanetTurn or MoonTurn
+   float orbit_speed;
    Color color;
-   int parent;  // index in SOLAR_SYSTEM of the body it orbits; parents come before their moons
+   int parent;
 };
 
 constexpr int NO_PARENT = -1;
@@ -160,14 +160,11 @@ void SolarSystem::Animate() noexcept {
 
       const bool is_planet = body.parent == SUN;
 
-      // Turning +X by `angle` about +Y gives (cos, 0, -sin): the same direction as before the hierarchy.
-      // A moon's angle is relative to its planet's arm, which carries it around.
-      const float start_angle = static_cast<float>(i) * 2.4f;  // spreads the bodies around their orbits
+      const float start_angle = static_cast<float>(i);
       const float turn = m_degrees[is_planet ? PlanetTurn : MoonTurn].value;
       const float angle = start_angle + turn * body.orbit_speed;
       shaft->transform.rotation = glm::angleAxis(angle, UP);
 
-      // The moons go up and down with their planet, as they hang from it
       const float height = is_planet ? m_degrees[ArmHeight].value : 0.0f;
       shaft->transform.position = m_bodies[i].shaft_position + height * UP;
    }
