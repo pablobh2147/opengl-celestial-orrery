@@ -12,6 +12,7 @@ struct MeshLibrary {
    Mesh cone;
    Mesh cylinder;
    Mesh sphere;
+   Mesh pawn;
    Mesh beethoven;
    Mesh gear;
 

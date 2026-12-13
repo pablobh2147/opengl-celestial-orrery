@@ -29,6 +29,7 @@ Run it from the root of the project, because the shaders, models and textures ar
 | `7` | Orrery, the hierarchical model (shown at the start) |
 | `8` | Chess board with a texture |
 | `9` | 4×4 grid of PLY objects |
+| `0` | Surface of revolution with its profile loaded from a PLY file (chess pawn) |
 
 Each scene keeps its own camera, lights, materials and animation, which only advances while the scene is shown. Pressing the key of a scene, even the current one, clears its selection.
 
@@ -85,7 +86,7 @@ The shading modes are only visible in fill mode. `Space` goes through all of the
 8. Texture with flat shading, `F6`
 9. Texture with Gouraud shading, `F7`
 
-For now only the chess board has a texture. In the last three modes, the other objects look the same as in modes 1, 4 and 5.
+The chess board, the cylinder and the sphere have a texture. In the last three modes, the other objects look the same as in modes 1, 4 and 5.
 
 ### Lights and materials
 

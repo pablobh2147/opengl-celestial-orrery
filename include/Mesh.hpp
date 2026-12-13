@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <glm/glm.hpp>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -55,27 +56,28 @@ class Mesh {
 
 // ======================== MeshData Generation ========================
 
-// Rotates a profile about the Y axis in `n` steps. The profile must run from bottom to top
-// (counter-clockwise if it is closed) for the faces to point outwards. Returns an empty mesh if the profile has fewer than 2 points or n < 3.
-MeshData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint32_t n, bool remove_degenerate = false, bool close_profile = false) noexcept;
-
-// The faces of these two do not share vertices, so each one keeps its own normal and the edges look sharp
-MeshData GenerateTetrahedronMeshData(float radius = 1.0F);  // distance from the center to the vertices
-MeshData GenerateCubeMeshData(float size = 1.0F);
-
-// A square centered at the origin in the plane z = 0, visible from both sides. The texture covers the whole board.
-MeshData GenerateBoardMeshData(float size = 1.0F);
+MeshData GenerateSurfaceOfRevolution(std::span<const glm::vec2> profile, uint32_t n, bool close_profile = false) noexcept;
 
 MeshData GenerateConeMeshData(uint32_t segments, float radius = 1.0F, float height = 1.0F);
 MeshData GenerateCylinderMeshData(uint32_t segments, float radius = 1.0F, float height = 1.0F);
 MeshData GenerateSphereMeshData(uint32_t segments, float radius = 1.0F);
 MeshData GenerateTorusMeshData(uint32_t major_segments, uint32_t minor_segments, float major_radius = 1.0F, float minor_radius = 0.1F);
 
-// Loads an ASCII PLY file made of triangles. Normals are left at zero, use GenerateNormals to compute them.
-// Returns false and leaves mesh_data untouched if the file could not be loaded.
+MeshData GenerateTetrahedronMeshData(float radius = 1.0F);
+MeshData GenerateCubeMeshData(float size = 1.0F);
+MeshData GenerateBoardMeshData(float size = 1.0F);
+
 bool LoadPlyMeshData(MeshData& mesh_data, const char* filepath);
+std::optional<std::vector<glm::vec2>> LoadPlyProfile(const char* filepath);
+
+// ======================== Normals Generation ========================
 
 void GenerateNormals(std::span<Vertex> vertices, std::span<const uint32_t> indices) noexcept;
 inline void GenerateNormals(MeshData& mesh_data) { return GenerateNormals(mesh_data.vertices, mesh_data.indices); }
+
+// ======================== UVs Generation ========================
+
+void GenerateCylindricalUvs(MeshData& mesh_data);
+void GenerateSphericalUvs(MeshData& mesh_data);
 
 }  // namespace orrery

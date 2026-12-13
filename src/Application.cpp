@@ -25,6 +25,7 @@
 #include "scenes/CylinderScene.hpp"
 #include "scenes/PlyGridScene.hpp"
 #include "scenes/PlyScene.hpp"
+#include "scenes/RevolutionScene.hpp"
 #include "scenes/SolarSystem.hpp"
 #include "scenes/SphereScene.hpp"
 #include "scenes/TetrahedronScene.hpp"
@@ -106,6 +107,7 @@ bool Application::Initialize() {
        std::make_unique<SolarSystem>(),
        std::make_unique<ChessBoardScene>(),
        std::make_unique<PlyGridScene>(),
+       std::make_unique<RevolutionScene>(),
    };
    ShowScene(INITIAL_SCENE);
 
@@ -250,6 +252,7 @@ void Application::OnKeyPressed(int key) {
       case GLFW_KEY_7: ShowScene(6); break;
       case GLFW_KEY_8: ShowScene(7); break;
       case GLFW_KEY_9: ShowScene(8); break;
+      case GLFW_KEY_0: ShowScene(9); break;
 
       // Animation
       case GLFW_KEY_A: m_stop_time = !m_stop_time; break;

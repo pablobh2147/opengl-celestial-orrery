@@ -13,8 +13,11 @@
 #include <glm/glm.hpp>
 #include <initializer_list>
 #include <iostream>
+#include <iterator>
 #include <limits>
 #include <numbers>
+#include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -102,61 +105,97 @@ Mesh Mesh::CreateMesh(std::span<const Vertex> vertices, std::span<const uint32_t
 
 // ======================== MeshData Generation ========================
 
-MeshData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint32_t n, bool remove_degenerate, bool close_profile) noexcept {
+namespace {
+
+bool IsOnAxis(const glm::vec2& point) noexcept {
+   constexpr float EPSILON = 1e-6F;
+   return std::abs(point.x) <= EPSILON;
+}
+
+// Returns the profile without consecutive repeated points and running from bottom to top, for the faces to point outwards
+std::vector<glm::vec2> PrepareProfile(std::span<const glm::vec2> profile, bool closed) {
+   std::vector<glm::vec2> points;
+   std::unique_copy(profile.begin(), profile.end(), std::back_inserter(points));
+   if (closed && points.size() > 1 && points.front() == points.back()) points.pop_back();
+
+   // Signed area between the profile and the axis: positive if it goes up, on either side of the axis
+   float area = 0.0F;
+   auto add_edge = [&area](const glm::vec2& from, const glm::vec2& to) {
+      area += (std::abs(from.x) + std::abs(to.x)) * (to.y - from.y);
+   };
+   for (std::size_t i = 0; i + 1 < points.size(); ++i) {
+      add_edge(points[i], points[i + 1]);
+   }
+   if (closed && !points.empty()) add_edge(points.back(), points.front());
+
+   if (area < 0.0F) std::reverse(points.begin(), points.end());
+   return points;
+}
+
+}  // namespace
+
+MeshData GenerateSurfaceOfRevolution(std::span<const glm::vec2> profile, uint32_t n, bool close_profile) noexcept {
    MeshData data;
-   if (generatrix.size() < 2 || n < 3) return data;
+
+   const std::vector<glm::vec2> points = PrepareProfile(profile, close_profile);
+   if (points.size() < 2 || n < 3) return data;
+
+   const uint32_t point_count = static_cast<uint32_t>(points.size());
+   const uint32_t axis_count = static_cast<uint32_t>(std::count_if(points.begin(), points.end(), IsOnAxis));
+   const uint32_t ring_count = point_count - axis_count;
+
+   // Vertices: the points outside the axis once per step, and then the ones on the axis, that don't move when they rotate
+   data.vertices.reserve(ring_count * n + axis_count);
 
    const double angle_step = 2.0 * std::numbers::pi / static_cast<double>(n);
+   for (uint32_t step = 0; step < n; ++step) {
+      const float sin = static_cast<float>(std::sin(angle_step * step));
+      const float cos = static_cast<float>(std::cos(angle_step * step));
 
-   // Generate vertices
-   size_t vertex_count = generatrix.size() * n;
-   data.vertices.reserve(vertex_count);
-
-   for (uint32_t i = 0; i < n; ++i) {
-      const double angle = angle_step * static_cast<double>(i);
-
-      for (uint32_t j = 0; j < generatrix.size(); ++j) {
-         glm::vec2 pos = static_cast<glm::dvec2>(generatrix[j]);
-
-         const float x = static_cast<float>(pos.x * std::sin(angle));
-         const float y = pos.y;
-         const float z = static_cast<float>(pos.x * std::cos(angle));
-
-         data.vertices.push_back(Vertex {
-             .position = {x, y, z},
-             .normal = {0, 0, 0},
-             .uv = {0, 0}
-         });
+      for (const glm::vec2& point : points) {
+         if (!IsOnAxis(point)) data.vertices.push_back(Vertex {
+             .position = {point.x * sin, point.y, point.x * cos},
+             .normal = {},
+             .uv = {}
+ });
       }
    }
+   for (const glm::vec2& point : points) {
+      if (IsOnAxis(point)) data.vertices.push_back(Vertex {
+          .position = {0.0F, point.y, 0.0F},
+          .normal = {},
+          .uv = {}
+ });
+   }
 
-   // Generate indices
-   // A closed profile also connects its last point back to the first one
-   const size_t profile_edges = close_profile ? generatrix.size() : generatrix.size() - 1;
-   size_t indices_count = profile_edges * n * 6ULL;
-   data.indices.reserve(indices_count);
+   // Position of each point among the ones of its kind
+   std::vector<uint32_t> offsets;
+   offsets.reserve(point_count);
+   uint32_t next_ring = 0, next_axis = 0;
+   for (const glm::vec2& point : points) {
+      offsets.push_back(IsOnAxis(point) ? next_axis++ : next_ring++);
+   }
 
-   for (uint32_t i = 0; i < n; ++i) {
-      uint32_t ring_idx = i * generatrix.size();
-      uint32_t next_ring_idx = ((i + 1) % n) * generatrix.size();
+   auto vertex_index = [&](uint32_t point, uint32_t step) {
+      return IsOnAxis(points[point]) ? ring_count * n + offsets[point] : ring_count * (step % n) + offsets[point];
+   };
 
-      for (uint32_t j = 0; j < profile_edges; ++j) {
-         uint32_t next_j = (j + 1) % generatrix.size();
+   // Indices: two triangles per edge of the profile and step, or only one if the edge touches the axis.
+   // Edge by edge, so that consecutive triangles are next to each other and the chess mode alternates their colors
+   const uint32_t edge_count = close_profile ? point_count : point_count - 1;
+   data.indices.reserve(std::size_t {edge_count} * n * 6);
 
-         uint32_t p0 = ring_idx + j;
-         uint32_t p1 = ring_idx + next_j;
-         uint32_t p2 = next_ring_idx + j;
-         uint32_t p3 = next_ring_idx + next_j;
+   for (uint32_t bottom = 0; bottom < edge_count; ++bottom) {
+      const uint32_t top = (bottom + 1) % point_count;
 
-         // First triangle
-         data.indices.push_back(p0);
-         data.indices.push_back(p2);
-         data.indices.push_back(p1);
+      for (uint32_t step = 0; step < n; ++step) {
+         const uint32_t p0 = vertex_index(bottom, step);
+         const uint32_t p1 = vertex_index(top, step);
+         const uint32_t p2 = vertex_index(bottom, step + 1);
+         const uint32_t p3 = vertex_index(top, step + 1);
 
-         // Second triangle
-         data.indices.push_back(p1);
-         data.indices.push_back(p2);
-         data.indices.push_back(p3);
+         if (p0 != p2) data.indices.insert(data.indices.end(), {p0, p2, p1});
+         if (p1 != p3) data.indices.insert(data.indices.end(), {p1, p2, p3});
       }
    }
 
@@ -207,12 +246,42 @@ MeshData GenerateCubeMeshData(float size) {
    const float h = size / 2.0F;
 
    MeshData data;
-   AddFace(data, {{-h, -h, h}, {h, -h, h}, {h, h, h}, {-h, h, h}});      // front
-   AddFace(data, {{h, -h, -h}, {-h, -h, -h}, {-h, h, -h}, {h, h, -h}});  // back
-   AddFace(data, {{h, -h, h}, {h, -h, -h}, {h, h, -h}, {h, h, h}});      // right
-   AddFace(data, {{-h, -h, -h}, {-h, -h, h}, {-h, h, h}, {-h, h, -h}});  // left
-   AddFace(data, {{-h, h, h}, {h, h, h}, {h, h, -h}, {-h, h, -h}});      // top
-   AddFace(data, {{-h, -h, -h}, {h, -h, -h}, {h, -h, h}, {-h, -h, h}});  // bottom
+   AddFace(data, {
+                     {-h, -h, h},
+                     {h,  -h, h},
+                     {h,  h,  h},
+                     {-h, h,  h}
+   });  // front
+   AddFace(data, {
+                     {h,  -h, -h},
+                     {-h, -h, -h},
+                     {-h, h,  -h},
+                     {h,  h,  -h}
+   });  // back
+   AddFace(data, {
+                     {h, -h, h },
+                     {h, -h, -h},
+                     {h, h,  -h},
+                     {h, h,  h }
+   });  // right
+   AddFace(data, {
+                     {-h, -h, -h},
+                     {-h, -h, h },
+                     {-h, h,  h },
+                     {-h, h,  -h}
+   });  // left
+   AddFace(data, {
+                     {-h, h, h },
+                     {h,  h, h },
+                     {h,  h, -h},
+                     {-h, h, -h}
+   });  // top
+   AddFace(data, {
+                     {-h, -h, -h},
+                     {h,  -h, -h},
+                     {h,  -h, h },
+                     {-h, -h, h }
+   });  // bottom
    return data;
 }
 
@@ -220,19 +289,30 @@ MeshData GenerateBoardMeshData(float size) {
    const float h = size / 2.0F;
 
    MeshData data;
-   AddFace(data, {{-h, -h, 0.0F}, {h, -h, 0.0F}, {h, h, 0.0F}, {-h, h, 0.0F}});  // front
-   AddFace(data, {{h, -h, 0.0F}, {-h, -h, 0.0F}, {-h, h, 0.0F}, {h, h, 0.0F}});  // back
+   AddFace(data, {
+                     {-h, -h, 0.0F},
+                     {h,  -h, 0.0F},
+                     {h,  h,  0.0F},
+                     {-h, h,  0.0F}
+   });  // front
+   AddFace(data, {
+                     {h,  -h, 0.0F},
+                     {-h, -h, 0.0F},
+                     {-h, h,  0.0F},
+                     {h,  h,  0.0F}
+   });  // back
 
-   // Both faces list their corners in the same order, starting at the bottom left as seen from their side
-   constexpr std::array<glm::vec2, 4> CORNER_UVS {
+   constexpr std::array<glm::vec2, 4> UVS {
        glm::vec2 {0.0F, 0.0F},
        glm::vec2 {1.0F, 0.0F},
        glm::vec2 {1.0F, 1.0F},
        glm::vec2 {0.0F, 1.0F},
    };
+
    for (std::size_t i = 0; i < data.vertices.size(); ++i) {
-      data.vertices[i].uv = CORNER_UVS[i % CORNER_UVS.size()];
+      data.vertices[i].uv = UVS[i % UVS.size()];
    }
+
    return data;
 }
 
@@ -245,7 +325,7 @@ MeshData GenerateConeMeshData(uint32_t segments, float radius, float height) {
        glm::vec2 {0.0F,   half_height },
    };
 
-   return GenerateSurfaceOfRevolution(generatrix, segments, true);
+   return GenerateSurfaceOfRevolution(generatrix, segments);
 }
 
 MeshData GenerateCylinderMeshData(uint32_t segments, float radius, float height) {
@@ -258,7 +338,7 @@ MeshData GenerateCylinderMeshData(uint32_t segments, float radius, float height)
        glm::vec2 {0.0F,   half_height },
    };
 
-   return GenerateSurfaceOfRevolution(generatrix, segments, true);
+   return GenerateSurfaceOfRevolution(generatrix, segments);
 }
 
 MeshData GenerateSphereMeshData(uint32_t segments, float radius) {
@@ -276,7 +356,13 @@ MeshData GenerateSphereMeshData(uint32_t segments, float radius) {
       generatrix.emplace_back(x, y);
    }
 
-   return GenerateSurfaceOfRevolution(generatrix, segments, true);
+   MeshData data = GenerateSurfaceOfRevolution(generatrix, segments);
+
+   // Generate normals
+   for (Vertex& vertex : data.vertices) {
+      vertex.normal = glm::normalize(vertex.position);
+   }
+   return data;
 }
 
 MeshData GenerateTorusMeshData(uint32_t major_segments, uint32_t minor_segments, float major_radius, float minor_radius) {
@@ -294,13 +380,10 @@ MeshData GenerateTorusMeshData(uint32_t major_segments, uint32_t minor_segments,
       generatrix.emplace_back(x, y);
    }
 
-   return GenerateSurfaceOfRevolution(generatrix, major_segments, false, true);
+   return GenerateSurfaceOfRevolution(generatrix, major_segments, true);
 }
 
-bool LoadPlyMeshData(MeshData& mesh_data, const char* filepath) {
-   std::vector<float> coordinates;
-   std::vector<uint32_t> indices;
-
+bool ReadPly(const char* filepath, std::vector<float>& coordinates, std::vector<uint32_t>& indices) {
    try {
       _file_ply file;
       if (file.open(filepath) == 0) return false;
@@ -310,6 +393,31 @@ bool LoadPlyMeshData(MeshData& mesh_data, const char* filepath) {
       std::cerr << "Could not parse PLY file: " << filepath << " (" << e.what() << ")\n";
       return false;
    }
+   return true;
+}
+
+std::optional<std::vector<glm::vec2>> LoadPlyProfile(const char* filepath) {
+   std::vector<float> coordinates;
+   std::vector<uint32_t> indices;
+   if (!ReadPly(filepath, coordinates, indices)) return std::nullopt;
+
+   std::vector<glm::vec2> profile;
+   profile.reserve(coordinates.size() / 3);
+   for (std::size_t i = 0; i + 2 < coordinates.size(); i += 3) {
+      profile.emplace_back(coordinates[i], coordinates[i + 1]);
+   }
+
+   if (profile.size() < 2) {
+      std::cerr << "PLY profile needs at least 2 points: " << filepath << '\n';
+      return std::nullopt;
+   }
+   return profile;
+}
+
+bool LoadPlyMeshData(MeshData& mesh_data, const char* filepath) {
+   std::vector<float> coordinates;
+   std::vector<uint32_t> indices;
+   if (!ReadPly(filepath, coordinates, indices)) return false;
 
    if (coordinates.empty() || indices.empty()) {
       std::cerr << "PLY file has no geometry: " << filepath << '\n';
@@ -387,6 +495,85 @@ void GenerateNormals(std::span<Vertex> vertices, std::span<const uint32_t> indic
          vertex.normal /= length;
       }
    }
+}
+
+// ======================== Texture Coordinates ========================
+
+namespace {
+
+// Wraps the texture around the Y axis: u is the angle and v is given by get_v(vertex).
+// The vertices on the seam are repeated, as they need both u = 0 and u = 1, and the ones on the axis have a different u in each triangle.
+template <typename GetV>
+void WrapTextureAroundAxis(MeshData& mesh_data, GetV get_v) {
+   constexpr float EPSILON = 1e-5F;
+   constexpr uint32_t NOT_REPEATED = std::numeric_limits<uint32_t>::max();
+
+   std::vector<Vertex>& vertices = mesh_data.vertices;
+   const std::size_t original_count = vertices.size();
+
+   auto is_on_axis = [](const Vertex& vertex) { return IsOnAxis({glm::length(glm::vec2 {vertex.position.x, vertex.position.z}), 0.0F}); };
+
+   for (Vertex& vertex : vertices) {
+      float u = std::atan2(vertex.position.x, vertex.position.z) / (2.0F * std::numbers::pi_v<float>);
+      if (u < -EPSILON) u += 1.0F;
+      vertex.uv = {std::max(u, 0.0F), get_v(vertex)};
+   }
+
+   std::vector<uint32_t> repeated(original_count, NOT_REPEATED);  // copy of each vertex with u + 1
+
+   for (std::size_t i = 0; i < mesh_data.indices.size(); i += 3) {
+      const std::span<uint32_t, 3> triangle {&mesh_data.indices[i], 3};
+
+      float min_u = 1.0F, max_u = 0.0F;
+      for (uint32_t index : triangle) {
+         if (is_on_axis(vertices[index])) continue;
+         min_u = std::min(min_u, vertices[index].uv.x);
+         max_u = std::max(max_u, vertices[index].uv.x);
+      }
+
+      const bool crosses_seam = max_u - min_u > 0.5F;
+      const float first_u = crosses_seam ? max_u : min_u;
+      const float last_u = crosses_seam ? min_u + 1.0F : max_u;
+
+      for (uint32_t& index : triangle) {
+         Vertex copy = vertices[index];
+
+         if (is_on_axis(copy)) {
+            copy.uv.x = (first_u + last_u) / 2.0F;
+            index = static_cast<uint32_t>(vertices.size());
+            vertices.push_back(copy);
+         } else if (crosses_seam && copy.uv.x < 0.5F) {
+            uint32_t& repeated_index = repeated[index];
+            if (repeated_index == NOT_REPEATED) {
+               copy.uv.x += 1.0F;
+               repeated_index = static_cast<uint32_t>(vertices.size());
+               vertices.push_back(copy);
+            }
+            index = repeated_index;
+         }
+      }
+   }
+}
+
+}  // namespace
+
+void GenerateCylindricalUvs(MeshData& mesh_data) {
+   if (mesh_data.vertices.empty()) return;
+
+   const auto [lowest, highest] = std::minmax_element(mesh_data.vertices.begin(), mesh_data.vertices.end(), [](const Vertex& a, const Vertex& b) {
+      return a.position.y < b.position.y;
+   });
+   const float min_y = lowest->position.y;
+   const float height = highest->position.y - min_y;
+
+   WrapTextureAroundAxis(mesh_data, [&](const Vertex& vertex) { return height > 0.0F ? (vertex.position.y - min_y) / height : 0.0F; });
+}
+
+void GenerateSphericalUvs(MeshData& mesh_data) {
+   WrapTextureAroundAxis(mesh_data, [](const Vertex& vertex) {
+      const float sin_latitude = glm::normalize(vertex.position).y;
+      return 0.5F + std::asin(std::clamp(sin_latitude, -1.0F, 1.0F)) / std::numbers::pi_v<float>;
+   });
 }
 
 }  // namespace orrery

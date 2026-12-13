@@ -74,7 +74,7 @@ class Application {
 
    // Scenes
    MeshLibrary m_meshes;
-   std::array<std::unique_ptr<Scene>, 9> m_scenes;
+   std::array<std::unique_ptr<Scene>, 10> m_scenes;
    Scene* m_active_scene = nullptr;
 
    // Shaders
