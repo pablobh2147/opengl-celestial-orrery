@@ -8,6 +8,9 @@ const int SHADING_MODE_FLAT = 2;
 const int SHADING_MODE_FLAT_COLORED = 3;
 const int SHADING_MODE_GOURAUD = 4;
 const int SHADING_MODE_PHONG = 5;
+const int SHADING_MODE_TEXTURED = 6;
+const int SHADING_MODE_TEXTURED_FLAT = 7;
+const int SHADING_MODE_TEXTURED_GOURAUD = 8;
 
 layout(location = 0) out vec4 o_frag_color;
 layout(location = 1) out uvec2 o_element_id;
@@ -16,9 +19,13 @@ in vec3 v_frag_pos;
 flat in vec3 v_flat_pos;  // not interpolated: same value for the whole triangle
 in vec3 v_normal;
 in vec3 v_gouraud_color;
+in vec2 v_uv;
 
 uniform vec3 u_object_color;
 uniform int u_shading_mode;
+
+uniform sampler2D u_texture;
+uniform bool u_has_texture;
 
 const vec3 SELECTED_TRIANGLE_COLOR = vec3(1.0, 1.0, 0.0);
 
@@ -59,6 +66,22 @@ vec3 mode_phong() {
    return lighting(v_frag_pos, normalize(v_normal), u_material);
 }
 
+vec3 get_texture_color() {
+   return u_has_texture ? texture(u_texture, v_uv).rgb : vec3(1.0);
+}
+
+vec3 mode_textured() {
+   return u_has_texture ? get_texture_color() : mode_solid();
+}
+
+vec3 mode_textured_flat() {
+   return mode_flat_colored() * get_texture_color();
+}
+
+vec3 mode_textured_gouraud() {
+   return mode_gouraud() * get_texture_color();
+}
+
 void main() {
    vec3 result;
 
@@ -80,6 +103,15 @@ void main() {
          break;
       case SHADING_MODE_PHONG:
          result = mode_phong();
+         break;
+      case SHADING_MODE_TEXTURED:
+         result = mode_textured();
+         break;
+      case SHADING_MODE_TEXTURED_FLAT:
+         result = mode_textured_flat();
+         break;
+      case SHADING_MODE_TEXTURED_GOURAUD:
+         result = mode_textured_gouraud();
          break;
       case SHADING_MODE_SOLID:
       default:

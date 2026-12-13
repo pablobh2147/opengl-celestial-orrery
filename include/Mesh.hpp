@@ -63,6 +63,9 @@ MeshData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint
 MeshData GenerateTetrahedronMeshData(float radius = 1.0F);  // distance from the center to the vertices
 MeshData GenerateCubeMeshData(float size = 1.0F);
 
+// A square centered at the origin in the plane z = 0, visible from both sides. The texture covers the whole board.
+MeshData GenerateBoardMeshData(float size = 1.0F);
+
 MeshData GenerateConeMeshData(uint32_t segments, float radius = 1.0F, float height = 1.0F);
 MeshData GenerateCylinderMeshData(uint32_t segments, float radius = 1.0F, float height = 1.0F);
 MeshData GenerateSphereMeshData(uint32_t segments, float radius = 1.0F);

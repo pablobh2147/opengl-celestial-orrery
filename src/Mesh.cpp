@@ -216,6 +216,26 @@ MeshData GenerateCubeMeshData(float size) {
    return data;
 }
 
+MeshData GenerateBoardMeshData(float size) {
+   const float h = size / 2.0F;
+
+   MeshData data;
+   AddFace(data, {{-h, -h, 0.0F}, {h, -h, 0.0F}, {h, h, 0.0F}, {-h, h, 0.0F}});  // front
+   AddFace(data, {{h, -h, 0.0F}, {-h, -h, 0.0F}, {-h, h, 0.0F}, {h, h, 0.0F}});  // back
+
+   // Both faces list their corners in the same order, starting at the bottom left as seen from their side
+   constexpr std::array<glm::vec2, 4> CORNER_UVS {
+       glm::vec2 {0.0F, 0.0F},
+       glm::vec2 {1.0F, 0.0F},
+       glm::vec2 {1.0F, 1.0F},
+       glm::vec2 {0.0F, 1.0F},
+   };
+   for (std::size_t i = 0; i < data.vertices.size(); ++i) {
+      data.vertices[i].uv = CORNER_UVS[i % CORNER_UVS.size()];
+   }
+   return data;
+}
+
 MeshData GenerateConeMeshData(uint32_t segments, float radius, float height) {
    float half_height = height / 2.0F;
 

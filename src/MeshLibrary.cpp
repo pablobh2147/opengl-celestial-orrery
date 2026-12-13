@@ -25,6 +25,7 @@ Mesh CreateMeshFromPly(const char* filepath) noexcept {
 void MeshLibrary::Load() noexcept {
    tetrahedron = CreateMeshWithNormals(GenerateTetrahedronMeshData());
    cube = CreateMeshWithNormals(GenerateCubeMeshData());
+   board = CreateMeshWithNormals(GenerateBoardMeshData());
    cone = CreateMeshWithNormals(GenerateConeMeshData(20));
    cylinder = CreateMeshWithNormals(GenerateCylinderMeshData(20));
    sphere = CreateMeshWithNormals(GenerateSphereMeshData(50));
@@ -35,6 +36,7 @@ void MeshLibrary::Load() noexcept {
 void MeshLibrary::Destroy() noexcept {
    tetrahedron.Destroy();
    cube.Destroy();
+   board.Destroy();
    cone.Destroy();
    cylinder.Destroy();
    sphere.Destroy();

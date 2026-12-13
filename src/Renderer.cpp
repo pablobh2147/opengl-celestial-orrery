@@ -9,6 +9,7 @@
 #include "Camera.hpp"
 #include "Mesh.hpp"
 #include "Scene.hpp"
+#include "Texture.hpp"
 
 namespace orrery {
 
@@ -25,6 +26,8 @@ bool Renderer::LoadShader() noexcept {
       m_shading_mode_loc = m_shader.GetUniformLocation("u_shading_mode");
       m_object_id_loc = m_shader.GetUniformLocation("u_object_id");
       m_selected_triangle_loc = m_shader.GetUniformLocation("u_selected_triangle");
+      m_texture_loc = m_shader.GetUniformLocation("u_texture");
+      m_has_texture_loc = m_shader.GetUniformLocation("u_has_texture");
 
       m_light_count_loc = m_shader.GetUniformLocation("u_light_count");
       for (std::size_t i = 0; i < MAX_LIGHTS; ++i) {
@@ -83,6 +86,7 @@ void Renderer::DrawScene(const Scene& scene, const RenderSettings& settings) noe
 
    m_shader.Bind();
    m_shader.SetUniformInt(m_shading_mode_loc, static_cast<int32_t>(shading_mode));
+   m_shader.SetUniformInt(m_texture_loc, 0);
    SetCamera(scene.GetCamera());
    SetLights(scene.GetLights());
 
@@ -110,6 +114,10 @@ void Renderer::DrawSceneNode(const SceneNode& node, PolygonMode polygon_mode, co
       m_shader.SetUniformVec3f(m_object_color_loc, node.GetMaterial().color);
       m_shader.SetUniformInt(m_object_id_loc, static_cast<int32_t>(node.id));
       m_shader.SetUniformInt(m_selected_triangle_loc, highlight ? selection.triangle_idx : Selection::NO_TRIANGLE);
+
+      const bool has_texture = node.texture != nullptr;
+      m_shader.SetUniformBool(m_has_texture_loc, has_texture);
+      if (has_texture) node.texture->Bind();
 
       if (polygon_mode == PolygonMode::Points) {
          node.mesh->RenderVertices();

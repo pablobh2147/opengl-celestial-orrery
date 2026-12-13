@@ -8,6 +8,7 @@ namespace orrery {
 struct MeshLibrary {
    Mesh tetrahedron;
    Mesh cube;
+   Mesh board;
    Mesh cone;
    Mesh cylinder;
    Mesh sphere;

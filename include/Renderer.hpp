@@ -25,9 +25,13 @@ enum class ShadingMode : int32_t {
    FlatColored = 3,
    Gouraud = 4,
    Phong = 5,
+   // Objects without a texture are drawn as in Solid, FlatColored and Gouraud
+   Textured = 6,
+   TexturedFlat = 7,
+   TexturedGouraud = 8,
 };
 
-inline constexpr int32_t SHADING_MODE_COUNT = 6;
+inline constexpr int32_t SHADING_MODE_COUNT = 9;
 
 struct RenderSettings {
    PolygonMode polygon_mode = PolygonMode::Fill;
@@ -67,6 +71,8 @@ class Renderer {
    UniformLocation m_shading_mode_loc = 0;
    UniformLocation m_object_id_loc = 0;
    UniformLocation m_selected_triangle_loc = 0;
+   UniformLocation m_texture_loc = 0;
+   UniformLocation m_has_texture_loc = 0;
    UniformLocation m_light_count_loc = 0;
    std::array<LightLocations, MAX_LIGHTS> m_light_locs;
    MaterialLocations m_material_locs;

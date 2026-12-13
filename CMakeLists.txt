@@ -34,6 +34,10 @@ add_subdirectory(lib/glm/glm)
 add_library(ply_reader STATIC lib/ply_reader/ply.cc)
 target_include_directories(ply_reader PUBLIC lib/ply_reader)
 
+# --- stb_image Library ---
+add_library(stbi STATIC lib/stbi/stb_image.cpp)
+target_include_directories(stbi PUBLIC lib/stbi)
+
 # --- OpenGL ---
 find_package(OpenGL REQUIRED)
 
@@ -44,7 +48,7 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
 
 add_executable(${PROJECT_NAME} ${SOURCES})
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_link_libraries(${PROJECT_NAME} PRIVATE glad glfw glm::glm ply_reader OpenGL::GL)
+target_link_libraries(${PROJECT_NAME} PRIVATE glad glfw glm::glm ply_reader stbi OpenGL::GL)
 
 # --- Compiler Options ---
 target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic)

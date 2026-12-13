@@ -15,6 +15,7 @@
 #include "Renderer.hpp"
 #include "Scene.hpp"
 #include "Types.hpp"
+#include "scenes/ChessBoardScene.hpp"
 #include "scenes/ConeScene.hpp"
 #include "scenes/CubeScene.hpp"
 #include "scenes/CylinderScene.hpp"
@@ -88,7 +89,7 @@ bool Application::Initialize() {
        std::make_unique<SphereScene>(),
        std::make_unique<PlyScene>(),
        std::make_unique<SolarSystem>(),
-       nullptr,
+       std::make_unique<ChessBoardScene>(),
        std::make_unique<PlyGridScene>(),
    };
    ShowScene(INITIAL_SCENE);
@@ -117,6 +118,9 @@ bool Application::Initialize() {
 }
 
 void Application::Shutdown() {
+   m_active_scene = nullptr;
+   for (auto& scene : m_scenes) scene.reset();
+
    m_meshes.Destroy();
    m_starfield.Destroy();
    m_debug_draw.Destroy();

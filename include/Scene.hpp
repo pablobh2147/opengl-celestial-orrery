@@ -14,6 +14,7 @@ namespace orrery {
 
 class DebugDraw;
 class Mesh;
+class Texture;
 struct MeshLibrary;
 
 struct SceneNode {
@@ -25,6 +26,8 @@ struct SceneNode {
    const Mesh* mesh = nullptr;
    Material material;
    const Material* material_override = nullptr;  // replaces `material` while set
+
+   const Texture* texture = nullptr;
 
    std::vector<std::unique_ptr<SceneNode>> children;
 
