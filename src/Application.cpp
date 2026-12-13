@@ -4,14 +4,18 @@
 // GLFW must be included after glad
 #include <GLFW/glfw3.h>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <glm/glm.hpp>
 #include <memory>
+#include <span>
 
 #include "Camera.hpp"
 #include "DebugDraw.hpp"
+#include "DegreeOfFreedom.hpp"
 #include "Renderer.hpp"
 #include "Scene.hpp"
 #include "Types.hpp"
@@ -37,8 +41,19 @@ constexpr std::size_t INITIAL_SCENE = 6;
 
 constexpr float KEY_ORBIT_SPEED = 90.0f;    // degrees per second
 constexpr float MOUSE_ORBIT_SPEED = 0.25f;  // degrees per pixel
-constexpr float KEY_ZOOM_SPEED = 2.0f;      // zoom factor per second
 constexpr float SCROLL_ZOOM_STEP = 0.9f;    // zoom factor per scroll notch
+// Keys of each degree of freedom of the active scene
+struct DegreeOfFreedomKeys {
+   int increase, decrease;
+   int faster, slower;
+};
+
+constexpr std::array<DegreeOfFreedomKeys, 3> DEGREE_OF_FREEDOM_KEYS {{
+    {GLFW_KEY_Q, GLFW_KEY_W, GLFW_KEY_E, GLFW_KEY_R},
+    {GLFW_KEY_S, GLFW_KEY_D, GLFW_KEY_T, GLFW_KEY_Y},
+    {GLFW_KEY_Z, GLFW_KEY_X, GLFW_KEY_U, GLFW_KEY_I},
+}};
+
 constexpr double CLICK_MAX_MOVE = 4.0;      // pixels the mouse may move for a press to count as a click
 
 constexpr Color CLEAR_COLOR {0.02f, 0.02f, 0.06f};
@@ -158,17 +173,20 @@ void Application::ProcessInput(float dt) {
    Camera& camera = m_active_scene->GetCamera();
    auto down = [this](int key) { return glfwGetKey(m_window, key) == GLFW_PRESS; };
 
-   // Keyboard orbit: A/D or Left/Right = yaw, W/S or Up/Down = pitch
+   // Keyboard orbit: Left/Right = yaw, Up/Down = pitch
    float yaw = 0.0f, pitch = 0.0f;
-   if (down(GLFW_KEY_A) || down(GLFW_KEY_LEFT)) yaw += 1.0f;
-   if (down(GLFW_KEY_D) || down(GLFW_KEY_RIGHT)) yaw -= 1.0f;
-   if (down(GLFW_KEY_W) || down(GLFW_KEY_UP)) pitch += 1.0f;
-   if (down(GLFW_KEY_S) || down(GLFW_KEY_DOWN)) pitch -= 1.0f;
+   if (down(GLFW_KEY_LEFT)) yaw += 1.0f;
+   if (down(GLFW_KEY_RIGHT)) yaw -= 1.0f;
+   if (down(GLFW_KEY_UP)) pitch += 1.0f;
+   if (down(GLFW_KEY_DOWN)) pitch -= 1.0f;
    camera.Orbit(yaw * KEY_ORBIT_SPEED * dt, pitch * KEY_ORBIT_SPEED * dt);
 
-   // Keyboard zoom: Q = in, E = out
-   if (down(GLFW_KEY_Q)) camera.Zoom(std::pow(1.0f / KEY_ZOOM_SPEED, dt));
-   if (down(GLFW_KEY_E)) camera.Zoom(std::pow(KEY_ZOOM_SPEED, dt));
+   // Degrees of freedom: they move while the key is held, even if the animation is stopped
+   const std::span<DegreeOfFreedom> degrees = m_active_scene->GetDegreesOfFreedom();
+   for (std::size_t i = 0; i < std::min(degrees.size(), DEGREE_OF_FREEDOM_KEYS.size()); ++i) {
+      if (down(DEGREE_OF_FREEDOM_KEYS[i].increase)) degrees[i].Move(degrees[i].speed * dt);
+      if (down(DEGREE_OF_FREEDOM_KEYS[i].decrease)) degrees[i].Move(-degrees[i].speed * dt);
+   }
 
    // Mouse orbit: drag with the left button
    double mouse_x = 0.0, mouse_y = 0.0;
@@ -205,10 +223,22 @@ void Application::OnKeyPressed(int key) {
    ShadingMode& shading_mode = m_render_settings.shading_mode;
    Camera& camera = m_active_scene->GetCamera();
 
+   // The shading modes are only visible in fill mode
+   auto show_mode = [&](ShadingMode mode) {
+      polygon_mode = PolygonMode::Fill;
+      shading_mode = mode;
+   };
+
+   const std::span<DegreeOfFreedom> degrees = m_active_scene->GetDegreesOfFreedom();
+   for (std::size_t i = 0; i < std::min(degrees.size(), DEGREE_OF_FREEDOM_KEYS.size()); ++i) {
+      if (key == DEGREE_OF_FREEDOM_KEYS[i].faster) degrees[i].ChangeSpeed(1.0f);
+      if (key == DEGREE_OF_FREEDOM_KEYS[i].slower) degrees[i].ChangeSpeed(-1.0f);
+   }
+
    switch (key) {
       // Application
       case GLFW_KEY_ESCAPE: glfwSetWindowShouldClose(m_window, GLFW_TRUE); break;
-      case GLFW_KEY_R: LoadShaders(); break;
+      case GLFW_KEY_F9: LoadShaders(); break;
 
       // Scenes
       case GLFW_KEY_1: ShowScene(0); break;
@@ -222,7 +252,7 @@ void Application::OnKeyPressed(int key) {
       case GLFW_KEY_9: ShowScene(8); break;
 
       // Animation
-      case GLFW_KEY_ENTER: m_stop_time = !m_stop_time; break;
+      case GLFW_KEY_A: m_stop_time = !m_stop_time; break;
 
       // Camera projection
       case GLFW_KEY_C: camera.SetOrtho(false); break;
@@ -233,6 +263,14 @@ void Application::OnKeyPressed(int key) {
       case GLFW_KEY_L: polygon_mode = PolygonMode::Wireframe; break;
       case GLFW_KEY_F: polygon_mode = PolygonMode::Fill; break;
       case GLFW_KEY_SPACE: shading_mode = static_cast<ShadingMode>((static_cast<int32_t>(shading_mode) + 1) % SHADING_MODE_COUNT); break;
+
+      case GLFW_KEY_F1: show_mode(ShadingMode::Solid); break;
+      case GLFW_KEY_F2: show_mode(ShadingMode::Chess); break;
+      case GLFW_KEY_F3: show_mode(ShadingMode::FlatColored); break;
+      case GLFW_KEY_F4: show_mode(ShadingMode::Gouraud); break;
+      case GLFW_KEY_F5: show_mode(ShadingMode::Textured); break;
+      case GLFW_KEY_F6: show_mode(ShadingMode::TexturedFlat); break;
+      case GLFW_KEY_F7: show_mode(ShadingMode::TexturedGouraud); break;
 
       // Lights and materials
       case GLFW_KEY_J: m_active_scene->ToggleWhiteLight(); break;
@@ -277,11 +315,10 @@ void Application::PickObjectAt(double window_x, double window_y) {
 // ======================== State Update ========================
 
 void Application::Update(float dt) {
-   if (!m_stop_time) {
-      m_time += dt;
-   }
+   if (m_stop_time) dt = 0.0f;
 
-   m_active_scene->Update(m_time);
+   m_time += dt;
+   m_active_scene->Update(dt);
 }
 
 // ======================== Rendering ========================

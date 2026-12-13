@@ -4,10 +4,12 @@
 #include <cstdint>
 #include <glm/glm.hpp>
 #include <memory>
+#include <span>
 #include <utility>
 #include <vector>
 
 #include "Camera.hpp"
+#include "DegreeOfFreedom.hpp"
 #include "Types.hpp"
 
 namespace orrery {
@@ -72,6 +74,7 @@ class Scene {
    std::vector<Light> m_lights;
    std::size_t m_white_light;
    std::size_t m_magenta_light;
+   float m_magenta_angle = 0.0f;
    glm::vec2 m_magenta_orbit;  // radius and height
 
   protected:
@@ -79,7 +82,8 @@ class Scene {
 
    SceneNode* AddObject(SceneNode* parent, const Mesh& mesh, const Transform& transform, const Color& color) noexcept;
 
-   virtual void Animate(float /*time*/) noexcept {}
+   // Places the nodes according to the degrees of freedom
+   virtual void Animate() noexcept {}
 
   public:
    virtual ~Scene() = default;
@@ -91,12 +95,14 @@ class Scene {
 
    // ======================== Update and Drawing ========================
 
-   // Moves everything to its place at `time`, with the camera looking at the selected object
-   void Update(float time) noexcept;
+   // Advances the animation `dt` seconds, with the camera looking at the selected object
+   void Update(float dt) noexcept;
 
    // Queues the helper lines of the scene. Call it after Update.
    virtual void DrawHelpers(DebugDraw& debug_draw) const;
    virtual bool HasStarfield() const noexcept { return false; }
+
+   virtual std::span<DegreeOfFreedom> GetDegreesOfFreedom() noexcept { return {}; }
 
    // ======================== Nodes ========================
 

@@ -32,12 +32,13 @@ SceneNode* Scene::AddObject(SceneNode* parent, const Mesh& mesh, const Transform
    return node;
 }
 
-void Scene::Update(float time) noexcept {
-   Animate(time);
+void Scene::Update(float dt) noexcept {
+   for (DegreeOfFreedom& degree : GetDegreesOfFreedom()) degree.Animate(dt);
+   Animate();
    m_root.UpdateWorldMatrix(glm::mat4(1.0f));
 
-   const float angle = time * MAGENTA_LIGHT_SPEED;
-   GetLight(m_magenta_light).position = {m_magenta_orbit.x * std::cos(angle), m_magenta_orbit.y, m_magenta_orbit.x * std::sin(angle), 1.0f};
+   m_magenta_angle += dt * MAGENTA_LIGHT_SPEED;
+   GetLight(m_magenta_light).position = {m_magenta_orbit.x * std::cos(m_magenta_angle), m_magenta_orbit.y, m_magenta_orbit.x * std::sin(m_magenta_angle), 1.0f};
 
    const SceneNode* target = GetById(m_selection.object_id);
    m_camera.SetTarget(target != nullptr ? target->GetWorldPosition() : glm::vec3(0.0f));

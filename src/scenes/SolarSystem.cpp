@@ -16,7 +16,7 @@ namespace {
 struct CelestialBody {
    float radius;
    float orbit_radius;
-   float orbit_speed;  // radians per second
+   float orbit_speed;  // relative to the other bodies: radians per unit of PlanetTurn or MoonTurn
    Color color;
    int parent;  // index in SOLAR_SYSTEM of the body it orbits; parents come before their moons
 };
@@ -57,7 +57,9 @@ constexpr glm::vec3 UP {0.0f, 1.0f, 0.0f};
 constexpr float COLUMN_RADIUS = 0.1f;
 constexpr float BASE_RADIUS = 1.2f;
 constexpr float BASE_HEIGHT = 0.15f;
-constexpr float BASE_GAP = 0.35f;  // column length below the lowest arm
+constexpr float BASE_GAP = 0.35f;
+constexpr float ARM_TRAVEL = 1.5f;
+constexpr float ARM_SLIDE_SPEED = 0.2f;  // units per second
 
 // Measured in radii of the parent body, so moons get a mechanism to their parent's scale.
 constexpr float FIRST_ARM_DROP = 1.2f;  // how far below the parent's center the first arm runs
@@ -81,6 +83,8 @@ Transform VerticalRod(const glm::vec3& center, float radius, float length) noexc
 SolarSystem::SolarSystem() : Scene(CAMERA_DISTANCE, false, MAGENTA_LIGHT_ORBIT) {
    // The light of the sun, which never moves from the origin
    AddLight({});
+
+   m_degrees[ArmHeight] = {.speed = ARM_SLIDE_SPEED, .speed_step = 0.1f, .min = -ARM_TRAVEL, .max = 0.0f, .direction = -1.0f};
 }
 
 void SolarSystem::Initialize(const MeshLibrary& meshes) noexcept {
@@ -116,7 +120,7 @@ void SolarSystem::Initialize(const MeshLibrary& meshes) noexcept {
 
       // Shaft: turns about the parent's axis, at the arm's height.
       nodes.shaft = CreateNode(m_bodies[parent_index].hub);
-      nodes.shaft->transform.position = {0.0f, -drop, 0.0f};
+      nodes.shaft_position = {0.0f, -drop, 0.0f};
 
       AddObject(nodes.shaft, meshes.cylinder, VerticalRod({}, collar_radius, 3.0f * rod), BRASS_COLOR);
 
@@ -139,8 +143,8 @@ void SolarSystem::Initialize(const MeshLibrary& meshes) noexcept {
       post_radius[i] = rod;
    }
 
-   // Central column from the sun down to the base, below the lowest arm.
-   const float column_length = lowest_sun_arm + BASE_GAP;
+   // Central column from the sun down to the base, with room for the arms to slide.
+   const float column_length = lowest_sun_arm + ARM_TRAVEL + BASE_GAP;
    SceneNode* sun_hub = m_bodies[SUN].hub;
    AddObject(sun_hub, meshes.cylinder, VerticalRod({0.0f, -column_length / 2.0f, 0.0f}, COLUMN_RADIUS, column_length), BRASS_COLOR);
    AddObject(sun_hub, meshes.cylinder, VerticalRod({0.0f, -column_length, 0.0f}, BASE_RADIUS, BASE_HEIGHT), BASE_COLOR);
@@ -148,16 +152,24 @@ void SolarSystem::Initialize(const MeshLibrary& meshes) noexcept {
 
 // ======================== Animation ========================
 
-void SolarSystem::Animate(float time) noexcept {
+void SolarSystem::Animate() noexcept {
    for (std::size_t i = 0; i < m_bodies.size(); ++i) {
+      const CelestialBody& body = SOLAR_SYSTEM[i];
       SceneNode* shaft = m_bodies[i].shaft;
       if (shaft == nullptr) continue;
+
+      const bool is_planet = body.parent == SUN;
 
       // Turning +X by `angle` about +Y gives (cos, 0, -sin): the same direction as before the hierarchy.
       // A moon's angle is relative to its planet's arm, which carries it around.
       const float start_angle = static_cast<float>(i) * 2.4f;  // spreads the bodies around their orbits
-      const float angle = start_angle + time * SOLAR_SYSTEM[i].orbit_speed;
+      const float turn = m_degrees[is_planet ? PlanetTurn : MoonTurn].value;
+      const float angle = start_angle + turn * body.orbit_speed;
       shaft->transform.rotation = glm::angleAxis(angle, UP);
+
+      // The moons go up and down with their planet, as they hang from it
+      const float height = is_planet ? m_degrees[ArmHeight].value : 0.0f;
+      shaft->transform.position = m_bodies[i].shaft_position + height * UP;
    }
 }
 

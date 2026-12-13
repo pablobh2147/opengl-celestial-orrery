@@ -30,19 +30,30 @@ Run it from the root of the project, because the shaders, models and textures ar
 | `8` | Chess board with a texture |
 | `9` | 4×4 grid of PLY objects |
 
-Each scene keeps its own camera, lights and materials. Pressing the key of a scene, even the current one, clears its selection.
+Each scene keeps its own camera, lights, materials and animation, which only advances while the scene is shown. Pressing the key of a scene, even the current one, clears its selection.
 
 ### Camera
 
 | Input | Action |
 |---|---|
 | Drag with the left button | Rotate |
-| `A` `D` or `←` `→` | Rotate horizontally |
-| `W` `S` or `↑` `↓` | Rotate vertically |
+| `RIGHT` `LEFT` | Rotate horizontally |
+| `UP` `DOWN` | Rotate vertically |
 | Mouse wheel | Zoom |
-| `Q` / `E` | Zoom in / out |
 | `C` | Perspective projection |
 | `V` | Parallel projection |
+
+### Orrery
+
+The orrery has three degrees of freedom. The animation moves the three of them, and they can also be moved by holding these keys, even if it is stopped:
+
+| Degree of freedom | Increase / decrease | Faster / slower |
+|---|---|---|
+| Turn of the planets around the column | `Q` / `W` | `E` / `R` |
+| Height of the arms of the planets on the column (translation) | `S` / `D` | `T` / `Y` |
+| Turn of the moons around their planets | `Z` / `X` | `U` / `I` |
+
+The speed is the same for the animation and the keys, and it can go down to 0. The arms go back and forth between the two ends of the column.
 
 ### Selection
 
@@ -59,19 +70,20 @@ The selected object gets an outline and the camera rotates around it. The select
 | `P` | Points |
 | `L` | Lines |
 | `F` | Fill |
+| `F1` to `F7` | Show a shading mode, in fill mode |
 | `Space` | Next shading mode |
 
-The shading modes are only visible in fill mode, in this order:
+The shading modes are only visible in fill mode. `Space` goes through all of them in this order:
 
-1. Solid, without lighting (active at the start)
-2. Chess
+1. Solid, without lighting (active at the start), `F1`
+2. Chess, `F2`
 3. Flat, with the same white material for every object
-4. Flat, with the material of each object
-5. Gouraud
+4. Flat, with the material of each object, `F3`
+5. Gouraud, `F4`
 6. Phong
-7. Texture, without lighting
-8. Texture with flat shading
-9. Texture with Gouraud shading
+7. Texture, without lighting, `F5`
+8. Texture with flat shading, `F6`
+9. Texture with Gouraud shading, `F7`
 
 For now only the chess board has a texture. In the last three modes, the other objects look the same as in modes 1, 4 and 5.
 
@@ -89,6 +101,6 @@ For now only the chess board has a texture. In the last three modes, the other o
 
 | Key | Action |
 |---|---|
-| `Enter` | Pause or resume the animation |
-| `R` | Reload the shaders |
+| `A` | Stop or resume the animation |
+| `F9` | Reload the shaders |
 | `Esc` | Exit |

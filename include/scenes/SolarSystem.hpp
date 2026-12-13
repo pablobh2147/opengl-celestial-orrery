@@ -1,33 +1,33 @@
 #pragma once
 
+#include <array>
+#include <cstddef>
+#include <glm/glm.hpp>
+#include <span>
 #include <vector>
 
+#include "DegreeOfFreedom.hpp"
 #include "Scene.hpp"
 
 namespace orrery {
 
-// A mechanical orrery built as a hierarchy of Scene nodes.
-//
-// The sun sits on a central column. Every other body hangs from its parent's hub:
-//
-//   parent hub
-//   └── shaft            rotates about the parent's vertical axis: the only node Animate touches
-//       ├── collar       sleeve around the parent's column or post
-//       ├── arm          horizontal rod out to the orbit radius
-//       └── hub          the body's center, at the end of the arm
-//           ├── post     vertical rod from the arm up to the body
-//           ├── body     the sphere, scaled to the body's radius
-//           └── ...      shafts of its moons, mounted on the post
-//
-// Arms are staggered below the parent, so they never cross, and the bodies stay in their parent's plane.
 class SolarSystem : public Scene {
   private:
    struct BodyNodes {
       SceneNode* shaft = nullptr;  // nullptr for the sun, which does not orbit
       SceneNode* hub = nullptr;
       SceneNode* body = nullptr;
+      glm::vec3 shaft_position {0.0f};  // with the arms at the top
    };
 
+   enum Degree : std::size_t {
+      PlanetTurn,
+      ArmHeight,
+      MoonTurn,
+      DegreeCount
+   };
+
+   std::array<DegreeOfFreedom, DegreeCount> m_degrees;
    std::vector<BodyNodes> m_bodies;  // indexed like the body table in SolarSystem.cpp
 
   public:
@@ -36,10 +36,10 @@ class SolarSystem : public Scene {
    void Initialize(const MeshLibrary& meshes) noexcept override;
 
    bool HasStarfield() const noexcept override { return true; }
+   std::span<DegreeOfFreedom> GetDegreesOfFreedom() noexcept override { return m_degrees; }
 
   protected:
-   // Turns every shaft to its angle at `time`
-   void Animate(float time) noexcept override;
+   void Animate() noexcept override;
 };
 
 }  // namespace orrery
