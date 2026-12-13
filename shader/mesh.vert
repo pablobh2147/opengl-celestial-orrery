@@ -19,10 +19,11 @@ uniform int u_shading_mode;
 const float MIN_DIFFUSE = 0.1;
 
 out vec3 v_frag_pos;
+flat out vec3 v_flat_pos;
 out vec3 v_normal;
 out vec3 v_gouraud_color;
 
-// Same lighting as mode_phong in mesh.frag, but evaluated once per vertex
+// Same as lighting() in mesh.frag, but evaluated once per vertex
 vec3 gouraud_lighting(vec3 position, vec3 normal) {
    vec3 light_dir = normalize(u_light_pos - position);
    vec3 view_dir = normalize(u_view_pos - position);
@@ -47,6 +48,7 @@ void main() {
    vec4 frag_pos = u_model_mat * vec4(a_pos, 1.0);
 
    v_frag_pos = frag_pos.xyz;
+   v_flat_pos = frag_pos.xyz;
    v_normal = mat3(transpose(inverse(u_model_mat))) * a_normal;
    gl_Position = u_camera_mat * frag_pos;
 

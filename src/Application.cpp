@@ -7,8 +7,6 @@
 #include <cmath>
 #include <cstdio>
 #include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
 
 #include "DebugDraw.hpp"
 #include "Renderer.hpp"
@@ -44,12 +42,9 @@ bool Application::Initialize() {
       return false;
    }
 
-   // Legacy GL (glBegin, glMatrixMode, ...) needs a compatibility context.
-   // Requesting 2.1 gives one on every platform except macOS (which caps legacy GL at 2.1 anyway).
-   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
-   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
-   // No GLFW_SAMPLES: the scene is rendered into a single-sampled framebuffer and blitted
-   // to the window, and blitting into a multisampled window framebuffer is not allowed.
+   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
    m_window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE, nullptr, nullptr);
    if (!m_window) {
@@ -82,6 +77,7 @@ bool Application::Initialize() {
 
    m_solar_system.Initialize(m_scene);
    m_starfield.Initialize();
+   m_debug_draw.Initialize();
    m_outline_pass.Initialize();
    bool shaders_loaded = LoadShaders();
 
@@ -91,6 +87,7 @@ bool Application::Initialize() {
 void Application::Shutdown() {
    m_solar_system.Destroy();
    m_starfield.Destroy();
+   m_debug_draw.Destroy();
    m_outline_pass.Destroy();
    m_framebuffer.Destroy();
 
@@ -209,9 +206,10 @@ void Application::PickObjectAt(double window_x, double window_y) {
 
    const double scale_x = static_cast<double>(m_framebuffer.GetWidth()) / window_width;
    const double scale_y = static_cast<double>(m_framebuffer.GetHeight()) / window_height;
-   const double pixel_x = window_x * scale_x;
-   const double pixel_y = (window_height - window_y) * scale_y;
-   if (pixel_x < 0.0 || pixel_y < 0.0) return;
+   const int32_t pixel_x = static_cast<int32_t>(std::floor(window_x * scale_x));
+   const int32_t row_from_top = static_cast<int32_t>(std::floor(window_y * scale_y));
+   const int32_t pixel_y = static_cast<int32_t>(m_framebuffer.GetHeight()) - 1 - row_from_top;
+   if (pixel_x < 0 || pixel_y < 0) return;
 
    uint32_t object_id = 0;
    uint32_t triangle_idx = 0;
@@ -243,36 +241,26 @@ void Application::Update(float dt) {
 bool Application::LoadShaders() noexcept {
    const bool renderer_loaded = m_renderer.LoadShader();
    const bool starfield_loaded = m_starfield.LoadShader();
+   const bool debug_draw_loaded = m_debug_draw.LoadShader();
    const bool outline_loaded = m_outline_pass.LoadShader();
 
-   return renderer_loaded && starfield_loaded && outline_loaded;
+   return renderer_loaded && starfield_loaded && debug_draw_loaded && outline_loaded;
 }
 
 void Application::Render() {
    m_framebuffer.Clear(CLEAR_COLOR);
 
-   // Upload camera matrices to the fixed-function pipeline.
-   // GLM matrices are column-major, which is exactly what glLoadMatrixf expects.
-   const glm::mat4 projection = m_camera.GetProjectionMatrix();
    const glm::mat4 view = m_camera.GetViewMatrix();
-
-   glMatrixMode(GL_PROJECTION);
-   glLoadMatrixf(glm::value_ptr(projection));
-
-   glMatrixMode(GL_MODELVIEW);
-   glLoadMatrixf(glm::value_ptr(view));
 
    // Only the scene meshes carry an object ID
    m_framebuffer.SetIdOutput(false);
 
-   Shader::BindDefaultProgram();
-   debug::DrawGrid(20, 1.0f);
-   debug::DrawAxes(3.0f);
-
    m_starfield.Render(m_camera.GetPerspectiveMatrix() * glm::mat4 {glm::mat3 {view}}, m_time);
 
-   Shader::BindDefaultProgram();
-   m_solar_system.DrawOrbits();
+   m_debug_draw.AddGrid(20, 1.0f);
+   m_debug_draw.AddAxes(3.0f);
+   m_solar_system.DrawOrbits(m_debug_draw);
+   m_debug_draw.Render(m_camera.GetProjectionMatrix() * view);
 
    m_renderer.SetCamera(m_camera);
    m_renderer.SetLight(m_solar_system.GetSunPosition());
@@ -282,14 +270,10 @@ void Application::Render() {
    m_framebuffer.SetIdOutput(true);
    m_renderer.DrawScene(m_scene, shading_mode);
 
-   Shader::BindDefaultProgram();
-
    m_framebuffer.BlitToScreen();
 
    // Drawn on the window, after the blit, so the ID texture is only read, never attached
-   // (OutlinePass skips node 0, i.e. no selection)
    m_outline_pass.Render(m_framebuffer.GetIdTexture(), m_scene.GetSelection().object_id, OUTLINE_COLOR, OUTLINE_THICKNESS);
-   Shader::BindDefaultProgram();
 }
 
 // ======================== Framebuffer ========================

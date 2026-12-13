@@ -55,6 +55,8 @@ class Mesh {
 
 // ======================== MeshData Generation ========================
 
+// Rotates a profile about the Y axis in `n` steps. The profile must run from bottom to top
+// (counter-clockwise if it is closed) for the faces to point outwards. Returns an empty mesh if the profile has fewer than 2 points or n < 3.
 MeshData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint32_t n, bool remove_degenerate = false, bool close_profile = false) noexcept;
 
 MeshData GenerateConeMeshData(uint32_t segments, float radius = 1.0F, float height = 1.0F);

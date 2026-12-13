@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Camera.hpp"
+#include "DebugDraw.hpp"
 #include "Framebuffer.hpp"
 #include "OutlinePass.hpp"
 #include "Renderer.hpp"
@@ -60,6 +61,7 @@ class Application {
    Camera m_camera;
 
    Starfield m_starfield;
+   DebugDraw m_debug_draw;
 
    // Framebuffer
    Framebuffer m_framebuffer;
@@ -77,13 +79,11 @@ class Application {
    // Input state
    double m_last_mouse_x = 0.0;
    double m_last_mouse_y = 0.0;
-   glm::fvec2 m_last_mouse_pos {0.0};
    bool m_dragging = false;
    glm::dvec2 m_press_mouse_pos {0.0};  // where the left button went down, to tell clicks from drags
    glm::fvec2 m_pending_scroll {0.0f};
 
    bool m_stop_time = false;
-   uint32_t m_following_target = 0;
 
    // Simulation state
    float m_time = 0.0f;

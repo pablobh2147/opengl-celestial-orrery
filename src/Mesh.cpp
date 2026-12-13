@@ -4,6 +4,8 @@
 #include <ply.h>
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -101,6 +103,7 @@ Mesh Mesh::CreateMesh(std::span<const Vertex> vertices, std::span<const uint32_t
 
 MeshData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint32_t n, bool remove_degenerate, bool close_profile) noexcept {
    MeshData data;
+   if (generatrix.size() < 2 || n < 3) return data;
 
    const double angle_step = 2.0 * std::numbers::pi / static_cast<double>(n);
 
@@ -271,9 +274,6 @@ bool LoadPlyMeshData(MeshData& mesh_data, const char* filepath) {
 }
 
 void GenerateNormals(std::span<Vertex> vertices, std::span<const uint32_t> indices) noexcept {
-   std::vector<uint32_t> face_count;
-   face_count.resize(vertices.size());
-
    // Set all normals to 0
    for (uint32_t i = 0; i < vertices.size(); ++i) {
       vertices[i].normal = glm::vec3(0.0F);
@@ -301,20 +301,16 @@ void GenerateNormals(std::span<Vertex> vertices, std::span<const uint32_t> indic
 
       const glm::vec3 face_normal = cross / cross_length;
 
-      face_count[i0] += 1;
-      face_count[i1] += 1;
-      face_count[i2] += 1;
-
       vertices[i0].normal += face_normal;
       vertices[i1].normal += face_normal;
       vertices[i2].normal += face_normal;
    }
 
-   // Compute average of all vectors
-   for (uint32_t i = 0; i < vertices.size(); ++i) {
-      uint32_t count = face_count[i];
-      if (count != 0) {
-         vertices[i].normal /= static_cast<float>(count);
+   // Compute average of all vectors, normalizing them
+   for (Vertex& vertex : vertices) {
+      const float length = glm::length(vertex.normal);
+      if (length > 0.0F) {
+         vertex.normal /= length;
       }
    }
 }

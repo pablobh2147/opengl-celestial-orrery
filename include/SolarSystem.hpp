@@ -8,6 +8,8 @@
 
 namespace orrery {
 
+class DebugDraw;
+
 // A mechanical orrery built as a hierarchy of Scene nodes.
 //
 // The sun sits on a central column. Every other body hangs from its parent's hub:
@@ -47,9 +49,8 @@ class SolarSystem {
    // Turns every shaft to its angle at `time`. Call Scene::UpdateTransforms afterwards.
    void Update(float time) noexcept;
 
-   // Draws the orbit circles with the fixed-function pipeline: bind the default program first.
-   // Uses world transforms, so call it after Scene::UpdateTransforms.
-   void DrawOrbits() const noexcept;
+   // Queues the orbit circles. Uses world transforms, so call it after Scene::UpdateTransforms.
+   void DrawOrbits(DebugDraw& debug_draw) const;
 
    glm::vec3 GetSunPosition() const noexcept;
 

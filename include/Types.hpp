@@ -47,23 +47,24 @@ constexpr float ce_sin(float x) {
 }
 
 // Builds a quaternion from Euler angles in degrees, usable in constant expressions.
-constexpr glm::quat makeConstexprQuat(float pitch, float yaw, float roll) {
-   const float pitchRad = glm::radians(pitch);
-   const float yawRad = glm::radians(yaw);
-   const float rollRad = glm::radians(roll);
+// Y is up: pitch turns about X, yaw about Y and roll about Z. Same convention as glm::quat(glm::vec3).
+constexpr glm::quat MakeConstexprQuat(float pitch, float yaw, float roll) {
+   const float half_pitch = glm::radians(pitch) * 0.5f;
+   const float half_yaw = glm::radians(yaw) * 0.5f;
+   const float half_roll = glm::radians(roll) * 0.5f;
 
-   float cy = ce_cos(yawRad * 0.5f);
-   float sy = ce_sin(yawRad * 0.5f);
-   float cp = ce_cos(pitchRad * 0.5f);
-   float sp = ce_sin(pitchRad * 0.5f);
-   float cr = ce_cos(rollRad * 0.5f);
-   float sr = ce_sin(rollRad * 0.5f);
+   const float cp = ce_cos(half_pitch);
+   const float sp = ce_sin(half_pitch);
+   const float cy = ce_cos(half_yaw);
+   const float sy = ce_sin(half_yaw);
+   const float cr = ce_cos(half_roll);
+   const float sr = ce_sin(half_roll);
 
    return glm::quat(
-       cr * cp * cy + sr * sp * sy,  // w
-       sr * cp * cy - cr * sp * sy,  // x
-       cr * sp * cy + sr * cp * sy,  // y
-       cr * cp * sy - sr * sp * cy   // z
+       cp * cy * cr + sp * sy * sr,  // w
+       sp * cy * cr - cp * sy * sr,  // x
+       cp * sy * cr + sp * cy * sr,  // y
+       cp * cy * sr - sp * sy * cr   // z
    );
 }
 

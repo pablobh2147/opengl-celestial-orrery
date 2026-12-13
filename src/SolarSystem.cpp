@@ -72,14 +72,14 @@ constexpr Color BEETHOVEN_COLOR {0.85f, 0.8f, 0.7f};
 constexpr Transform BEETHOVEN_TRANSFORM = {
     .position = {0.0f, 2.5f, 0.0f},
     .scale = {0.2F, 0.2F, 0.2F},
-    .rotation = makeConstexprQuat(0.0F, 45.0F, 0.0F),
+    .rotation = MakeConstexprQuat(0.0F, 45.0F, 0.0F),
 };
 
 constexpr Color GEAR_COLOR {0.8f, 0.6f, 0.25f};
 constexpr Transform GEAR_TRANSFORM = {
     .position = {0.0f, 2.5f, -4.0f},
-    .scale = {1.0f, 1.0f, 1.0f},
-    .rotation = makeConstexprQuat(0.0F, 0.0F, 0.0F),
+    .scale = {1.0f, 1.0f, 1.0f },
+    .rotation = MakeConstexprQuat(0.0F, 0.0F, 0.0F),
 };
 
 glm::vec3 WorldPosition(const SceneNode& node) noexcept {
@@ -95,7 +95,9 @@ SceneNode* AddPart(Scene& scene, SceneNode* parent, Mesh* mesh, const Transform&
 
 // A unit cylinder (radius 1, height 1, along Y) stretched into a vertical rod centered on `center`.
 Transform VerticalRod(const glm::vec3& center, float radius, float length) noexcept {
-   return Transform {.position = center, .scale = {radius, length, radius}};
+   return Transform {
+       .position = center, .scale = {radius, length, radius}
+   };
 }
 
 }  // namespace
@@ -187,9 +189,10 @@ void SolarSystem::BuildOrrery(Scene& scene) noexcept {
 
       // Arm: the vertical unit cylinder laid along +X, reaching the orbit radius.
       const Transform arm {
-          .position = {body.orbit_radius / 2.0f, 0.0f, 0.0f},
-          .scale = {rod, body.orbit_radius, rod},
-          .rotation = glm::angleAxis(glm::radians(-90.0f), glm::vec3 {0.0f, 0.0f, 1.0f}),
+          .position = {body.orbit_radius / 2.0f, 0.0f,              0.0f},
+          .scale = {rod,                      body.orbit_radius, rod },
+          .rotation = glm::angleAxis(glm::radians(-90.0f), glm::vec3 {0.0f,                     0.0f,              1.0f}
+            ),
       };
       AddPart(scene, nodes.shaft, &m_cylinder_mesh, arm, BRASS_COLOR);
 
@@ -230,13 +233,13 @@ void SolarSystem::Update(float time) noexcept {
    }
 }
 
-void SolarSystem::DrawOrbits() const noexcept {
+void SolarSystem::DrawOrbits(DebugDraw& debug_draw) const {
    for (std::size_t i = 0; i < m_bodies.size(); ++i) {
       const CelestialBody& body = SOLAR_SYSTEM[i];
       if (body.parent == NO_PARENT) continue;
 
       const SceneNode& parent_hub = *m_bodies[static_cast<std::size_t>(body.parent)].hub;
-      debug::DrawCircle(WorldPosition(parent_hub), body.orbit_radius, ORBIT_COLOR);
+      debug_draw.AddCircle(WorldPosition(parent_hub), body.orbit_radius, ORBIT_COLOR);
    }
 }
 
