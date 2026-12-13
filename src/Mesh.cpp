@@ -11,6 +11,7 @@
 #include <exception>
 #include <glm/geometric.hpp>
 #include <glm/glm.hpp>
+#include <initializer_list>
 #include <iostream>
 #include <limits>
 #include <numbers>
@@ -159,6 +160,59 @@ MeshData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint
       }
    }
 
+   return data;
+}
+
+namespace {
+
+// Adds a convex face with its own vertices, given counter-clockwise as seen from outside
+void AddFace(MeshData& data, std::initializer_list<glm::vec3> corners) {
+   const uint32_t first = static_cast<uint32_t>(data.vertices.size());
+
+   for (const glm::vec3& corner : corners) {
+      data.vertices.push_back(Vertex {
+          .position = corner,
+          .normal = {0, 0, 0},
+          .uv = {0, 0}
+      });
+   }
+
+   for (uint32_t i = 2; i < corners.size(); ++i) {
+      data.indices.insert(data.indices.end(), {first, first + i - 1, first + i});
+   }
+}
+
+}  // namespace
+
+MeshData GenerateTetrahedronMeshData(float radius) {
+   // Regular, with its base parallel to the ground
+   const float base_y = -radius / 3.0F;
+   const float base_radius = radius * 2.0F * std::numbers::sqrt2_v<float> / 3.0F;
+   const float half_side = base_radius * std::numbers::sqrt3_v<float> / 2.0F;
+
+   const glm::vec3 top {0.0F, radius, 0.0F};
+   const glm::vec3 front {0.0F, base_y, base_radius};
+   const glm::vec3 right {half_side, base_y, -base_radius / 2.0F};
+   const glm::vec3 left {-half_side, base_y, -base_radius / 2.0F};
+
+   MeshData data;
+   AddFace(data, {top, front, right});
+   AddFace(data, {top, right, left});
+   AddFace(data, {top, left, front});
+   AddFace(data, {front, left, right});
+   return data;
+}
+
+MeshData GenerateCubeMeshData(float size) {
+   const float h = size / 2.0F;
+
+   MeshData data;
+   AddFace(data, {{-h, -h, h}, {h, -h, h}, {h, h, h}, {-h, h, h}});      // front
+   AddFace(data, {{h, -h, -h}, {-h, -h, -h}, {-h, h, -h}, {h, h, -h}});  // back
+   AddFace(data, {{h, -h, h}, {h, -h, -h}, {h, h, -h}, {h, h, h}});      // right
+   AddFace(data, {{-h, -h, -h}, {-h, -h, h}, {-h, h, h}, {-h, h, -h}});  // left
+   AddFace(data, {{-h, h, h}, {h, h, h}, {h, h, -h}, {-h, h, -h}});      // top
+   AddFace(data, {{-h, -h, -h}, {h, -h, -h}, {h, -h, h}, {-h, -h, h}});  // bottom
    return data;
 }
 

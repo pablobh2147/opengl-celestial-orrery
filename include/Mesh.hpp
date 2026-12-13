@@ -59,6 +59,10 @@ class Mesh {
 // (counter-clockwise if it is closed) for the faces to point outwards. Returns an empty mesh if the profile has fewer than 2 points or n < 3.
 MeshData GenerateSurfaceOfRevolution(std::span<const glm::vec2> generatrix, uint32_t n, bool remove_degenerate = false, bool close_profile = false) noexcept;
 
+// The faces of these two do not share vertices, so each one keeps its own normal and the edges look sharp
+MeshData GenerateTetrahedronMeshData(float radius = 1.0F);  // distance from the center to the vertices
+MeshData GenerateCubeMeshData(float size = 1.0F);
+
 MeshData GenerateConeMeshData(uint32_t segments, float radius = 1.0F, float height = 1.0F);
 MeshData GenerateCylinderMeshData(uint32_t segments, float radius = 1.0F, float height = 1.0F);
 MeshData GenerateSphereMeshData(uint32_t segments, float radius = 1.0F);

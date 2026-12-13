@@ -6,6 +6,8 @@ namespace orrery {
 
 class Camera {
   public:
+   explicit Camera(float distance) noexcept : m_distance(distance) {}
+
    void Orbit(float delta_yaw, float delta_pitch) noexcept;
    void Zoom(float factor) noexcept;
    void SetAspect(float aspect) noexcept;
@@ -21,7 +23,7 @@ class Camera {
 
   private:
    glm::vec3 m_target {0.0f};
-   float m_distance = 15.0f;
+   float m_distance;
    float m_yaw = 45.0f;    // degrees
    float m_pitch = 30.0f;  // degrees
 

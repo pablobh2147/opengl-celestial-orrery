@@ -1,21 +1,17 @@
 #pragma once
 
-#include <glm/glm.hpp>
 #include <vector>
 
-#include "Mesh.hpp"
 #include "Scene.hpp"
 
 namespace orrery {
-
-class DebugDraw;
 
 // A mechanical orrery built as a hierarchy of Scene nodes.
 //
 // The sun sits on a central column. Every other body hangs from its parent's hub:
 //
 //   parent hub
-//   └── shaft            rotates about the parent's vertical axis: the only node Update touches
+//   └── shaft            rotates about the parent's vertical axis: the only node Animate touches
 //       ├── collar       sleeve around the parent's column or post
 //       ├── arm          horizontal rod out to the orbit radius
 //       └── hub          the body's center, at the end of the arm
@@ -24,8 +20,7 @@ class DebugDraw;
 //           └── ...      shafts of its moons, mounted on the post
 //
 // Arms are staggered below the parent, so they never cross, and the bodies stay in their parent's plane.
-// The class also owns the meshes the scene uses, as Scene nodes only point at them.
-class SolarSystem {
+class SolarSystem : public Scene {
   private:
    struct BodyNodes {
       SceneNode* shaft = nullptr;  // nullptr for the sun, which does not orbit
@@ -35,29 +30,17 @@ class SolarSystem {
 
    std::vector<BodyNodes> m_bodies;  // indexed like the body table in SolarSystem.cpp
 
-   Mesh m_sphere_mesh;
-   Mesh m_cylinder_mesh;
-   Mesh m_beethoven_mesh;
-   Mesh m_gear_mesh;
-
   public:
-   // Loads the meshes and adds the orrery and the props under the scene's root.
-   // Needs a current OpenGL context. Call it once: each call adds another copy to the scene.
-   void Initialize(Scene& scene) noexcept;
-   void Destroy() noexcept;
+   SolarSystem();
 
-   // Turns every shaft to its angle at `time`. Call Scene::UpdateTransforms afterwards.
-   void Update(float time) noexcept;
+   void Initialize(const MeshLibrary& meshes) noexcept override;
 
-   // Queues the orbit circles. Uses world transforms, so call it after Scene::UpdateTransforms.
-   void DrawOrbits(DebugDraw& debug_draw) const;
+   void DrawHelpers(DebugDraw& debug_draw) const override;
+   bool HasStarfield() const noexcept override { return true; }
 
-   glm::vec3 GetSunPosition() const noexcept;
-
-  private:
-   void LoadMeshes() noexcept;
-   void BuildOrrery(Scene& scene) noexcept;
-   void BuildProps(Scene& scene) noexcept;
+  protected:
+   // Turns every shaft to its angle at `time`
+   void Animate(float time) noexcept override;
 };
 
 }  // namespace orrery

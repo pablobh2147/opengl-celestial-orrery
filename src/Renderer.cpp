@@ -50,7 +50,6 @@ void Renderer::Destroy() noexcept {
 // ======================== Frame State ========================
 
 void Renderer::SetCamera(const Camera& camera) noexcept {
-   m_shader.Bind();
    m_shader.SetUniformMat4f(m_camera_mat_loc, camera.GetProjectionMatrix() * camera.GetViewMatrix());
    m_shader.SetUniformVec3f(m_view_pos_loc, camera.GetPosition());
 }
@@ -84,6 +83,7 @@ void Renderer::DrawScene(const Scene& scene, const RenderSettings& settings) noe
 
    m_shader.Bind();
    m_shader.SetUniformInt(m_shading_mode_loc, static_cast<int32_t>(shading_mode));
+   SetCamera(scene.GetCamera());
    SetLights(scene.GetLights());
 
    if (settings.polygon_mode == PolygonMode::Wireframe) {

@@ -1,17 +1,17 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <glm/fwd.hpp>
+#include <memory>
 
-#include "Camera.hpp"
 #include "DebugDraw.hpp"
 #include "Framebuffer.hpp"
+#include "MeshLibrary.hpp"
 #include "OutlinePass.hpp"
 #include "Renderer.hpp"
 #include "Scene.hpp"
-#include "SolarSystem.hpp"
 #include "Starfield.hpp"
-#include "Types.hpp"
 
 struct GLFWwindow;
 
@@ -37,17 +37,13 @@ class Application {
   private:
    void ProcessInput(float dt);
    void OnKeyPressed(int key);
+   void ShowScene(std::size_t index) noexcept;
    void PickObjectAt(double window_x, double window_y);
-
-   // Gives the selected object, or all of them if there is none, the next material preset.
-   // After the last one they go back to their own material.
-   void CycleMaterial() noexcept;
 
    // ======================== State Update ========================
 
   private:
    void Update(float dt);
-   void UpdateLights() noexcept;
 
    // ======================== Rendering ========================
 
@@ -68,7 +64,6 @@ class Application {
 
   private:
    GLFWwindow* m_window = nullptr;
-   Camera m_camera;
 
    Starfield m_starfield;
    DebugDraw m_debug_draw;
@@ -77,16 +72,10 @@ class Application {
    Framebuffer m_framebuffer;
    OutlinePass m_outline_pass;
 
-   // Scene
-   Scene m_scene;
-   SolarSystem m_solar_system;
-   uint32_t m_camera_target_node = 0;
-   const Material* m_scene_material = nullptr;  // last preset given to the whole scene
-
-   // Indices of the scene's lights
-   std::size_t m_sun_light = 0;
-   std::size_t m_white_light = 0;
-   std::size_t m_magenta_light = 0;
+   // Scenes
+   MeshLibrary m_meshes;
+   std::array<std::unique_ptr<Scene>, 9> m_scenes;  // the scene of each number key, nullptr if it has none
+   Scene* m_active_scene = nullptr;
 
    // Shaders
    Renderer m_renderer;

@@ -1,4 +1,4 @@
-#include "SolarSystem.hpp"
+#include "scenes/SolarSystem.hpp"
 
 #include <algorithm>
 #include <array>
@@ -6,6 +6,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include "DebugDraw.hpp"
+#include "MeshLibrary.hpp"
 #include "Types.hpp"
 
 namespace orrery {
@@ -44,6 +45,9 @@ constexpr std::array<CelestialBody, 17> SOLAR_SYSTEM = {
     CelestialBody {.radius = 0.06f, .orbit_radius = 0.5f,  .orbit_speed = -2.2f, .color = {0.8f, 0.7f, 0.7f},    .parent = 15       }, // 16: Triton
 };
 
+constexpr float CAMERA_DISTANCE = 15.0f;
+constexpr glm::vec2 MAGENTA_LIGHT_ORBIT {5.0f, 2.5f};  // radius and height
+
 constexpr Color ORBIT_COLOR {0.35f, 0.35f, 0.45f};
 
 // ======================== Mechanism ========================
@@ -66,31 +70,8 @@ constexpr float ARM_SPACING = 0.15f;    // vertical step between the arms of one
 constexpr float MIN_ROD_RADIUS = 0.01f;
 constexpr float ROD_RADIUS_PER_PARENT_RADIUS = 0.02f;
 
-// ======================== Props ========================
-
-constexpr Color BEETHOVEN_COLOR {0.85f, 0.8f, 0.7f};
-constexpr Transform BEETHOVEN_TRANSFORM = {
-    .position = {0.0f, 2.5f, 0.0f},
-    .scale = {0.2F, 0.2F, 0.2F},
-    .rotation = MakeConstexprQuat(0.0F, 45.0F, 0.0F),
-};
-
-constexpr Color GEAR_COLOR {0.8f, 0.6f, 0.25f};
-constexpr Transform GEAR_TRANSFORM = {
-    .position = {0.0f, 2.5f, -4.0f},
-    .scale = {1.0f, 1.0f, 1.0f },
-    .rotation = MakeConstexprQuat(0.0F, 0.0F, 0.0F),
-};
-
 glm::vec3 WorldPosition(const SceneNode& node) noexcept {
    return glm::vec3 {node.world_transform[3]};
-}
-
-SceneNode* AddPart(Scene& scene, SceneNode* parent, Mesh* mesh, const Transform& transform, const Color& color) noexcept {
-   SceneNode* node = scene.CreateNode(parent, mesh);
-   node->transform = transform;
-   node->material = Material::FromColor(color);
-   return node;
 }
 
 // A unit cylinder (radius 1, height 1, along Y) stretched into a vertical rod centered on `center`.
@@ -104,53 +85,12 @@ Transform VerticalRod(const glm::vec3& center, float radius, float length) noexc
 
 // ======================== Setup ========================
 
-void SolarSystem::Initialize(Scene& scene) noexcept {
-   LoadMeshes();
-   BuildOrrery(scene);
-   BuildProps(scene);
-
-   Update(0.0f);
-   scene.UpdateTransforms();
+SolarSystem::SolarSystem() : Scene(CAMERA_DISTANCE, false, MAGENTA_LIGHT_ORBIT) {
+   // The light of the sun, which never moves from the origin
+   AddLight({});
 }
 
-void SolarSystem::Destroy() noexcept {
-   m_sphere_mesh.Destroy();
-   m_cylinder_mesh.Destroy();
-   m_beethoven_mesh.Destroy();
-   m_gear_mesh.Destroy();
-}
-
-void SolarSystem::LoadMeshes() noexcept {
-   {
-      MeshData data = GenerateSphereMeshData(50);
-      GenerateNormals(data);
-      m_sphere_mesh = Mesh::CreateMesh(data);
-   }
-
-   {
-      MeshData data = GenerateCylinderMeshData(20);
-      GenerateNormals(data);
-      m_cylinder_mesh = Mesh::CreateMesh(data);
-   }
-
-   {
-      MeshData data;
-      if (LoadPlyMeshData(data, "models/beethoven.ply")) {
-         GenerateNormals(data);
-         m_beethoven_mesh = Mesh::CreateMesh(data);
-      }
-   }
-
-   {
-      MeshData data;
-      if (LoadPlyMeshData(data, "models/gear.ply")) {
-         GenerateNormals(data);
-         m_gear_mesh = Mesh::CreateMesh(data);
-      }
-   }
-}
-
-void SolarSystem::BuildOrrery(Scene& scene) noexcept {
+void SolarSystem::Initialize(const MeshLibrary& meshes) noexcept {
    m_bodies.assign(SOLAR_SYSTEM.size(), BodyNodes {});
 
    // Radius of the vertical rod each body's hub sits on: moons' collars wrap around it.
@@ -164,8 +104,8 @@ void SolarSystem::BuildOrrery(Scene& scene) noexcept {
 
       if (body.parent == NO_PARENT) {
          // The sun: fixed on top of the central column, its light is inside it so it is drawn unlit.
-         nodes.hub = scene.CreateNode(&scene.GetRoot());
-         nodes.body = AddPart(scene, nodes.hub, &m_sphere_mesh, Transform {.scale = glm::vec3 {body.radius}}, body.color);
+         nodes.hub = CreateNode(&GetRoot());
+         nodes.body = AddObject(nodes.hub, meshes.sphere, Transform {.scale = glm::vec3 {body.radius}}, body.color);
          nodes.body->material = Material::Emissive(body.color);
          post_radius[i] = COLUMN_RADIUS;
          continue;
@@ -182,10 +122,10 @@ void SolarSystem::BuildOrrery(Scene& scene) noexcept {
       if (parent_index == SUN) lowest_sun_arm = std::max(lowest_sun_arm, drop);
 
       // Shaft: turns about the parent's axis, at the arm's height.
-      nodes.shaft = scene.CreateNode(m_bodies[parent_index].hub);
+      nodes.shaft = CreateNode(m_bodies[parent_index].hub);
       nodes.shaft->transform.position = {0.0f, -drop, 0.0f};
 
-      AddPart(scene, nodes.shaft, &m_cylinder_mesh, VerticalRod({}, collar_radius, 3.0f * rod), BRASS_COLOR);
+      AddObject(nodes.shaft, meshes.cylinder, VerticalRod({}, collar_radius, 3.0f * rod), BRASS_COLOR);
 
       // Arm: the vertical unit cylinder laid along +X, reaching the orbit radius.
       const Transform arm {
@@ -194,14 +134,14 @@ void SolarSystem::BuildOrrery(Scene& scene) noexcept {
           .rotation = glm::angleAxis(glm::radians(-90.0f), glm::vec3 {0.0f,                     0.0f,              1.0f}
             ),
       };
-      AddPart(scene, nodes.shaft, &m_cylinder_mesh, arm, BRASS_COLOR);
+      AddObject(nodes.shaft, meshes.cylinder, arm, BRASS_COLOR);
 
       // Hub: the body's center, raised back up to the parent's plane.
-      nodes.hub = scene.CreateNode(nodes.shaft);
+      nodes.hub = CreateNode(nodes.shaft);
       nodes.hub->transform.position = {body.orbit_radius, drop, 0.0f};
 
-      AddPart(scene, nodes.hub, &m_cylinder_mesh, VerticalRod({0.0f, -drop / 2.0f, 0.0f}, rod, drop), BRASS_COLOR);
-      nodes.body = AddPart(scene, nodes.hub, &m_sphere_mesh, Transform {.scale = glm::vec3 {body.radius}}, body.color);
+      AddObject(nodes.hub, meshes.cylinder, VerticalRod({0.0f, -drop / 2.0f, 0.0f}, rod, drop), BRASS_COLOR);
+      nodes.body = AddObject(nodes.hub, meshes.sphere, Transform {.scale = glm::vec3 {body.radius}}, body.color);
 
       post_radius[i] = rod;
    }
@@ -209,18 +149,13 @@ void SolarSystem::BuildOrrery(Scene& scene) noexcept {
    // Central column from the sun down to the base, below the lowest arm.
    const float column_length = lowest_sun_arm + BASE_GAP;
    SceneNode* sun_hub = m_bodies[SUN].hub;
-   AddPart(scene, sun_hub, &m_cylinder_mesh, VerticalRod({0.0f, -column_length / 2.0f, 0.0f}, COLUMN_RADIUS, column_length), BRASS_COLOR);
-   AddPart(scene, sun_hub, &m_cylinder_mesh, VerticalRod({0.0f, -column_length, 0.0f}, BASE_RADIUS, BASE_HEIGHT), BASE_COLOR);
-}
-
-void SolarSystem::BuildProps(Scene& scene) noexcept {
-   AddPart(scene, &scene.GetRoot(), &m_beethoven_mesh, BEETHOVEN_TRANSFORM, BEETHOVEN_COLOR);
-   AddPart(scene, &scene.GetRoot(), &m_gear_mesh, GEAR_TRANSFORM, GEAR_COLOR);
+   AddObject(sun_hub, meshes.cylinder, VerticalRod({0.0f, -column_length / 2.0f, 0.0f}, COLUMN_RADIUS, column_length), BRASS_COLOR);
+   AddObject(sun_hub, meshes.cylinder, VerticalRod({0.0f, -column_length, 0.0f}, BASE_RADIUS, BASE_HEIGHT), BASE_COLOR);
 }
 
 // ======================== Animation ========================
 
-void SolarSystem::Update(float time) noexcept {
+void SolarSystem::Animate(float time) noexcept {
    for (std::size_t i = 0; i < m_bodies.size(); ++i) {
       SceneNode* shaft = m_bodies[i].shaft;
       if (shaft == nullptr) continue;
@@ -233,7 +168,10 @@ void SolarSystem::Update(float time) noexcept {
    }
 }
 
-void SolarSystem::DrawOrbits(DebugDraw& debug_draw) const {
+void SolarSystem::DrawHelpers(DebugDraw& debug_draw) const {
+   Scene::DrawHelpers(debug_draw);
+   debug_draw.AddGrid(20, 1.0f);
+
    for (std::size_t i = 0; i < m_bodies.size(); ++i) {
       const CelestialBody& body = SOLAR_SYSTEM[i];
       if (body.parent == NO_PARENT) continue;
@@ -241,10 +179,6 @@ void SolarSystem::DrawOrbits(DebugDraw& debug_draw) const {
       const SceneNode& parent_hub = *m_bodies[static_cast<std::size_t>(body.parent)].hub;
       debug_draw.AddCircle(WorldPosition(parent_hub), body.orbit_radius, ORBIT_COLOR);
    }
-}
-
-glm::vec3 SolarSystem::GetSunPosition() const noexcept {
-   return m_bodies.empty() ? glm::vec3 {0.0f} : WorldPosition(*m_bodies[SUN].hub);
 }
 
 }  // namespace orrery

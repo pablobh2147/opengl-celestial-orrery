@@ -7,11 +7,14 @@
 #include <utility>
 #include <vector>
 
+#include "Camera.hpp"
 #include "Types.hpp"
 
 namespace orrery {
 
+class DebugDraw;
 class Mesh;
+struct MeshLibrary;
 
 struct SceneNode {
    uint32_t id = 0;
@@ -19,7 +22,7 @@ struct SceneNode {
    Transform transform;
    glm::mat4 world_transform {1.0F};
 
-   Mesh* mesh = nullptr;
+   const Mesh* mesh = nullptr;
    Material material;
    const Material* material_override = nullptr;  // replaces `material` while set
 
@@ -59,11 +62,42 @@ class Scene {
   private:
    SceneNode m_root;
    std::vector<SceneNode*> m_nodes_by_id {nullptr};
-   std::vector<Light> m_lights;
+   Camera m_camera;
    Selection m_selection;
+   const Material* m_global_override = nullptr;  // last preset given to all the nodes
+
+   std::vector<Light> m_lights;
+   std::size_t m_white_light;
+   std::size_t m_magenta_light;
+   glm::vec2 m_magenta_orbit;  // radius and height
+
+  protected:
+   explicit Scene(float camera_distance = 3.0f, bool lights_enabled = true, const glm::vec2& magenta_orbit = {2.5f, 1.0f});
+
+   SceneNode* AddObject(SceneNode* parent, const Mesh& mesh, const Transform& transform, const Color& color) noexcept;
+
+   virtual void Animate(float /*time*/) noexcept {}
 
   public:
-   SceneNode* CreateNode(SceneNode* parent, Mesh* mesh = nullptr) noexcept {
+   virtual ~Scene() = default;
+
+   Scene(const Scene&) = delete;
+   Scene& operator=(const Scene&) = delete;
+
+   virtual void Initialize(const MeshLibrary& meshes) noexcept = 0;
+
+   // ======================== Update and Drawing ========================
+
+   // Moves everything to its place at `time`, with the camera looking at the selected object
+   void Update(float time) noexcept;
+
+   // Queues the helper lines of the scene. Call it after Update.
+   virtual void DrawHelpers(DebugDraw& debug_draw) const;
+   virtual bool HasStarfield() const noexcept { return false; }
+
+   // ======================== Nodes ========================
+
+   SceneNode* CreateNode(SceneNode* parent, const Mesh* mesh = nullptr) noexcept {
       auto node = std::make_unique<SceneNode>();
       node->id = static_cast<uint32_t>(m_nodes_by_id.size());
       node->mesh = mesh;
@@ -82,6 +116,16 @@ class Scene {
       return m_nodes_by_id.size() - 1;
    }
 
+   const SceneNode& GetRoot() const noexcept { return m_root; }
+   SceneNode& GetRoot() noexcept { return m_root; }
+
+   // ======================== Camera ========================
+
+   Camera& GetCamera() noexcept { return m_camera; }
+   const Camera& GetCamera() const noexcept { return m_camera; }
+
+   // ======================== Lights ========================
+
    // Returns the index of the light, to use with GetLight
    std::size_t AddLight(const Light& light) {
       m_lights.push_back(light);
@@ -92,9 +136,10 @@ class Scene {
    const Light& GetLight(std::size_t index) const noexcept { return m_lights[index]; }
    const std::vector<Light>& GetLights() const noexcept { return m_lights; }
 
-   void UpdateTransforms() noexcept {
-      m_root.UpdateWorldMatrix(glm::mat4(1.0F));
-   }
+   void ToggleWhiteLight() noexcept { GetLight(m_white_light).Toggle(); }
+   void ToggleMagentaLight() noexcept { GetLight(m_magenta_light).Toggle(); }
+
+   // ======================== Selection and Materials ========================
 
    void Select(uint32_t node_id, int32_t triangle_idx = Selection::NO_TRIANGLE) noexcept {
       if (GetById(node_id) == nullptr) {
@@ -106,8 +151,9 @@ class Scene {
    void ClearSelection() noexcept { m_selection = {}; }
    const Selection& GetSelection() const noexcept { return m_selection; }
 
-   const SceneNode& GetRoot() const noexcept { return m_root; }
-   SceneNode& GetRoot() noexcept { return m_root; }
+   // Gives the selected node, or all of them if there is none, the next material preset.
+   // After the last one they go back to their own material.
+   void CycleMaterial() noexcept;
 };
 
 }  // namespace orrery
