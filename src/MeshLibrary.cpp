@@ -8,6 +8,7 @@
 namespace orrery {
 
 Mesh CreateMeshWithNormals(MeshData data) noexcept {
+   GenerateNormals(data);
    return Mesh::CreateMesh(data);
 }
 
