@@ -32,7 +32,7 @@ constexpr int WINDOW_WIDTH = 1280;
 constexpr int WINDOW_HEIGHT = 720;
 constexpr const char* WINDOW_TITLE = "Celestial Orrery";
 
-constexpr std::size_t INITIAL_SCENE = 6;  // the orrery, key 7
+constexpr std::size_t INITIAL_SCENE = 6;
 
 constexpr float KEY_ORBIT_SPEED = 90.0f;    // degrees per second
 constexpr float MOUSE_ORBIT_SPEED = 0.25f;  // degrees per pixel
@@ -79,16 +79,17 @@ bool Application::Initialize() {
    glfwSetKeyCallback(m_window, KeyCallback);
    glfwSetScrollCallback(m_window, ScrollCallback);
 
+   // Load scenes
    m_scenes = {
-       std::make_unique<TetrahedronScene>(),  // 1
-       std::make_unique<CubeScene>(),         // 2
-       std::make_unique<ConeScene>(),         // 3
-       std::make_unique<CylinderScene>(),     // 4
-       std::make_unique<SphereScene>(),       // 5
-       std::make_unique<PlyScene>(),          // 6
-       std::make_unique<SolarSystem>(),       // 7, the hierarchical model
-       nullptr,                               // 8, for the textured board
-       std::make_unique<PlyGridScene>(),      // 9
+       std::make_unique<TetrahedronScene>(),
+       std::make_unique<CubeScene>(),
+       std::make_unique<ConeScene>(),
+       std::make_unique<CylinderScene>(),
+       std::make_unique<SphereScene>(),
+       std::make_unique<PlyScene>(),
+       std::make_unique<SolarSystem>(),
+       nullptr,
+       std::make_unique<PlyGridScene>(),
    };
    ShowScene(INITIAL_SCENE);
 
@@ -206,15 +207,15 @@ void Application::OnKeyPressed(int key) {
       case GLFW_KEY_R: LoadShaders(); break;
 
       // Scenes
-      case GLFW_KEY_1:
-      case GLFW_KEY_2:
-      case GLFW_KEY_3:
-      case GLFW_KEY_4:
-      case GLFW_KEY_5:
-      case GLFW_KEY_6:
-      case GLFW_KEY_7:
-      case GLFW_KEY_8:
-      case GLFW_KEY_9: ShowScene(static_cast<std::size_t>(key - GLFW_KEY_1)); break;
+      case GLFW_KEY_1: ShowScene(0); break;
+      case GLFW_KEY_2: ShowScene(1); break;
+      case GLFW_KEY_3: ShowScene(2); break;
+      case GLFW_KEY_4: ShowScene(3); break;
+      case GLFW_KEY_5: ShowScene(4); break;
+      case GLFW_KEY_6: ShowScene(5); break;
+      case GLFW_KEY_7: ShowScene(6); break;
+      case GLFW_KEY_8: ShowScene(7); break;
+      case GLFW_KEY_9: ShowScene(8); break;
 
       // Animation
       case GLFW_KEY_ENTER: m_stop_time = !m_stop_time; break;
