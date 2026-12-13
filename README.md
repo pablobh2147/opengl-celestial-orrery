@@ -108,7 +108,7 @@ The chess board, the cylinder, the sphere, the sun, the planets and the Moon hav
 
 ## Documentation
 
-[docs/scene_graph.md](docs/scene_graph.md) has the scene graph of the orrery. Run `docs/build.sh` to generate its PDF, which needs Graphviz, Pandoc and XeLaTeX.
+[docs/scene_graph.pdf](docs/scene_graph.pdf) has the scene graph of the orrery. It is generated from `docs/scene_graph.md` with `docs/build.sh`.
 
 ## Credits
 
