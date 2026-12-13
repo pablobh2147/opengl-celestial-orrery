@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <glm/gtc/quaternion.hpp>
 
-#include "DebugDraw.hpp"
 #include "MeshLibrary.hpp"
 #include "Types.hpp"
 
@@ -48,8 +47,6 @@ constexpr std::array<CelestialBody, 17> SOLAR_SYSTEM = {
 constexpr float CAMERA_DISTANCE = 15.0f;
 constexpr glm::vec2 MAGENTA_LIGHT_ORBIT {5.0f, 2.5f};  // radius and height
 
-constexpr Color ORBIT_COLOR {0.35f, 0.35f, 0.45f};
-
 // ======================== Mechanism ========================
 
 constexpr Color BRASS_COLOR {0.78f, 0.6f, 0.3f};
@@ -69,10 +66,6 @@ constexpr float ARM_SPACING = 0.15f;    // vertical step between the arms of one
 // Rod radius: a minimum plus a share of the parent's radius.
 constexpr float MIN_ROD_RADIUS = 0.01f;
 constexpr float ROD_RADIUS_PER_PARENT_RADIUS = 0.02f;
-
-glm::vec3 WorldPosition(const SceneNode& node) noexcept {
-   return glm::vec3 {node.world_transform[3]};
-}
 
 // A unit cylinder (radius 1, height 1, along Y) stretched into a vertical rod centered on `center`.
 Transform VerticalRod(const glm::vec3& center, float radius, float length) noexcept {
@@ -165,19 +158,6 @@ void SolarSystem::Animate(float time) noexcept {
       const float start_angle = static_cast<float>(i) * 2.4f;  // spreads the bodies around their orbits
       const float angle = start_angle + time * SOLAR_SYSTEM[i].orbit_speed;
       shaft->transform.rotation = glm::angleAxis(angle, UP);
-   }
-}
-
-void SolarSystem::DrawHelpers(DebugDraw& debug_draw) const {
-   Scene::DrawHelpers(debug_draw);
-   debug_draw.AddGrid(20, 1.0f);
-
-   for (std::size_t i = 0; i < m_bodies.size(); ++i) {
-      const CelestialBody& body = SOLAR_SYSTEM[i];
-      if (body.parent == NO_PARENT) continue;
-
-      const SceneNode& parent_hub = *m_bodies[static_cast<std::size_t>(body.parent)].hub;
-      debug_draw.AddCircle(WorldPosition(parent_hub), body.orbit_radius, ORBIT_COLOR);
    }
 }
 

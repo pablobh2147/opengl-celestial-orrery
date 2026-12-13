@@ -2,10 +2,8 @@
 
 #include <glad/glad.h>
 
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <numbers>
 
 namespace orrery {
 
@@ -14,7 +12,6 @@ namespace {
 constexpr Color X_AXIS_COLOR {1.0f, 0.2f, 0.2f};
 constexpr Color Y_AXIS_COLOR {0.2f, 1.0f, 0.2f};
 constexpr Color Z_AXIS_COLOR {0.3f, 0.5f, 1.0f};
-constexpr Color GRID_COLOR {0.25f, 0.25f, 0.3f};
 
 }  // namespace
 
@@ -71,34 +68,11 @@ void DebugDraw::AddAxes(float length) {
    AddLine({}, {0.0f, 0.0f, length}, Z_AXIS_COLOR);
 }
 
-void DebugDraw::AddGrid(int32_t half_lines, float spacing) {
-   const float extent = static_cast<float>(half_lines) * spacing;
-
-   for (int32_t i = -half_lines; i <= half_lines; ++i) {
-      const float p = static_cast<float>(i) * spacing;
-      AddLine({p, 0.0f, -extent}, {p, 0.0f, extent}, GRID_COLOR);  // parallel to Z
-      AddLine({-extent, 0.0f, p}, {extent, 0.0f, p}, GRID_COLOR);  // parallel to X
-   }
-}
-
 void DebugDraw::AddCross(const glm::vec3& center, float half_size, const Color& color) {
    for (int32_t axis = 0; axis < 3; ++axis) {
       glm::vec3 offset {0.0f};
       offset[axis] = half_size;
       AddLine(center - offset, center + offset, color);
-   }
-}
-
-void DebugDraw::AddCircle(const glm::vec3& center, float radius, const Color& color, int32_t segments) {
-   const float angle_step = 2.0F * std::numbers::pi_v<float> / static_cast<float>(segments);
-
-   auto point = [&](int32_t i) {
-      const float angle = angle_step * static_cast<float>(i % segments);
-      return center + radius * glm::vec3 {std::cos(angle), 0.0f, std::sin(angle)};
-   };
-
-   for (int32_t i = 0; i < segments; ++i) {
-      AddLine(point(i), point(i + 1), color);
    }
 }
 

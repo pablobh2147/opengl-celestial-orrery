@@ -35,7 +35,6 @@ class SolarSystem : public Scene {
 
    void Initialize(const MeshLibrary& meshes) noexcept override;
 
-   void DrawHelpers(DebugDraw& debug_draw) const override;
    bool HasStarfield() const noexcept override { return true; }
 
   protected:
