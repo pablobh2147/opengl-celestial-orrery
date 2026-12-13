@@ -1,0 +1,13 @@
+digraph bodies {
+   graph [rankdir=LR, nodesep=0.14, ranksep=1.1];
+   node [fontname="DejaVu Sans", fontsize=11, shape=box, style=filled, fillcolor="#cfe8cf", color="#3d7a3d", width=1.2, height=0.3];
+   edge [fontname="DejaVu Sans", fontsize=10, color="#b36b00", arrowsize=0.7];
+
+   Sun -> {Mercury Venus Earth Mars Jupiter Saturn Uranus Neptune};
+   Earth -> Moon;
+   Mars -> Phobos;
+   Jupiter -> {Io Europa Ganymede};
+   Saturn -> Titan;
+   Uranus -> Titania;
+   Neptune -> Triton;
+}

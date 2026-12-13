@@ -3,20 +3,23 @@
 #include <array>
 #include <cstddef>
 #include <glm/glm.hpp>
+#include <optional>
 #include <span>
 #include <vector>
 
 #include "DegreeOfFreedom.hpp"
 #include "Scene.hpp"
+#include "Texture.hpp"
 
 namespace orrery {
 
 class SolarSystem : public Scene {
   private:
    struct BodyNodes {
-      SceneNode* shaft = nullptr;  // nullptr for the sun, which does not orbit
+      SceneNode* shaft = nullptr;
       SceneNode* hub = nullptr;
       SceneNode* body = nullptr;
+      std::optional<Texture> texture;
       glm::vec3 shaft_position {0.0f};  // with the arms at the top
    };
 

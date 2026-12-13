@@ -19,29 +19,30 @@ struct CelestialBody {
    float orbit_speed;
    Color color;
    int parent;
+   const char* texture = nullptr;
 };
 
 constexpr int NO_PARENT = -1;
 constexpr int SUN = 0;
 
 constexpr std::array<CelestialBody, 17> SOLAR_SYSTEM = {
-    CelestialBody {.radius = 1.0f,  .orbit_radius = 0.0f,  .orbit_speed = 0.0f,  .color = {1.0f, 0.8f, 0.2f},    .parent = NO_PARENT}, // 0: Sun
-    CelestialBody {.radius = 0.12f, .orbit_radius = 1.9f,  .orbit_speed = 1.6f,  .color = {0.6f, 0.55f, 0.5f},   .parent = SUN      }, // 1: Mercury
-    CelestialBody {.radius = 0.18f, .orbit_radius = 2.6f,  .orbit_speed = 1.2f,  .color = {0.9f, 0.75f, 0.45f},  .parent = SUN      }, // 2: Venus
-    CelestialBody {.radius = 0.2f,  .orbit_radius = 3.6f,  .orbit_speed = 1.0f,  .color = {0.2f, 0.45f, 0.9f},   .parent = SUN      }, // 3: Earth
-    CelestialBody {.radius = 0.06f, .orbit_radius = 0.4f,  .orbit_speed = 4.0f,  .color = {0.75f, 0.75f, 0.75f}, .parent = 3        }, // 4: Moon
-    CelestialBody {.radius = 0.15f, .orbit_radius = 4.7f,  .orbit_speed = 0.8f,  .color = {0.85f, 0.35f, 0.2f},  .parent = SUN      }, // 5: Mars
-    CelestialBody {.radius = 0.04f, .orbit_radius = 0.26f, .orbit_speed = 5.0f,  .color = {0.55f, 0.45f, 0.4f},  .parent = 5        }, // 6: Phobos
-    CelestialBody {.radius = 0.55f, .orbit_radius = 6.7f,  .orbit_speed = 0.45f, .color = {0.8f, 0.6f, 0.4f},    .parent = SUN      }, // 7: Jupiter
-    CelestialBody {.radius = 0.06f, .orbit_radius = 0.75f, .orbit_speed = 3.5f,  .color = {0.95f, 0.85f, 0.4f},  .parent = 7        }, // 8: Io
-    CelestialBody {.radius = 0.05f, .orbit_radius = 0.95f, .orbit_speed = 2.6f,  .color = {0.85f, 0.8f, 0.7f},   .parent = 7        }, // 9: Europa
-    CelestialBody {.radius = 0.08f, .orbit_radius = 1.15f, .orbit_speed = 1.8f,  .color = {0.6f, 0.55f, 0.5f},   .parent = 7        }, // 10: Ganymede
-    CelestialBody {.radius = 0.45f, .orbit_radius = 9.5f,  .orbit_speed = 0.33f, .color = {0.9f, 0.8f, 0.55f},   .parent = SUN      }, // 11: Saturn
-    CelestialBody {.radius = 0.08f, .orbit_radius = 0.8f,  .orbit_speed = 2.0f,  .color = {0.9f, 0.65f, 0.3f},   .parent = 11       }, // 12: Titan
-    CelestialBody {.radius = 0.3f,  .orbit_radius = 11.4f, .orbit_speed = 0.23f, .color = {0.55f, 0.85f, 0.9f},  .parent = SUN      }, // 13: Uranus
-    CelestialBody {.radius = 0.05f, .orbit_radius = 0.5f,  .orbit_speed = 2.4f,  .color = {0.7f, 0.7f, 0.7f},    .parent = 13       }, // 14: Titania
-    CelestialBody {.radius = 0.28f, .orbit_radius = 13.0f, .orbit_speed = 0.18f, .color = {0.25f, 0.35f, 0.9f},  .parent = SUN      }, // 15: Neptune
-    CelestialBody {.radius = 0.06f, .orbit_radius = 0.5f,  .orbit_speed = -2.2f, .color = {0.8f, 0.7f, 0.7f},    .parent = 15       }, // 16: Triton
+    CelestialBody {.radius = 1.0f, .orbit_radius = 0.0f, .orbit_speed = 0.0f, .color = {1.0f, 0.8f, 0.2f}, .parent = NO_PARENT, .texture = "textures/sun.jpg"}, // 0: Sun
+    CelestialBody {.radius = 0.12f, .orbit_radius = 1.9f, .orbit_speed = 1.6f, .color = {0.6f, 0.55f, 0.5f}, .parent = SUN, .texture = "textures/mercury.jpg"}, // 1: Mercury
+    CelestialBody {.radius = 0.18f, .orbit_radius = 2.6f, .orbit_speed = 1.2f, .color = {0.9f, 0.75f, 0.45f}, .parent = SUN, .texture = "textures/venus.jpg"}, // 2: Venus
+    CelestialBody {.radius = 0.2f, .orbit_radius = 3.6f, .orbit_speed = 1.0f, .color = {0.2f, 0.45f, 0.9f}, .parent = SUN, .texture = "textures/earth.jpg"}, // 3: Earth
+    CelestialBody {.radius = 0.06f, .orbit_radius = 0.4f, .orbit_speed = 4.0f, .color = {0.75f, 0.75f, 0.75f}, .parent = 3, .texture = "textures/moon.jpg"}, // 4: Moon
+    CelestialBody {.radius = 0.15f, .orbit_radius = 4.7f, .orbit_speed = 0.8f, .color = {0.85f, 0.35f, 0.2f}, .parent = SUN, .texture = "textures/mars.jpg"}, // 5: Mars
+    CelestialBody {.radius = 0.04f, .orbit_radius = 0.26f, .orbit_speed = 5.0f, .color = {0.55f, 0.45f, 0.4f}, .parent = 5}, // 6: Phobos
+    CelestialBody {.radius = 0.55f, .orbit_radius = 6.7f, .orbit_speed = 0.45f, .color = {0.8f, 0.6f, 0.4f}, .parent = SUN, .texture = "textures/jupiter.jpg"}, // 7: Jupiter
+    CelestialBody {.radius = 0.06f, .orbit_radius = 0.75f, .orbit_speed = 3.5f, .color = {0.95f, 0.85f, 0.4f}, .parent = 7}, // 8: Io
+    CelestialBody {.radius = 0.05f, .orbit_radius = 0.95f, .orbit_speed = 2.6f, .color = {0.85f, 0.8f, 0.7f}, .parent = 7}, // 9: Europa
+    CelestialBody {.radius = 0.08f, .orbit_radius = 1.15f, .orbit_speed = 1.8f, .color = {0.6f, 0.55f, 0.5f}, .parent = 7}, // 10: Ganymede
+    CelestialBody {.radius = 0.45f, .orbit_radius = 9.5f, .orbit_speed = 0.33f, .color = {0.9f, 0.8f, 0.55f}, .parent = SUN, .texture = "textures/saturn.jpg"}, // 11: Saturn
+    CelestialBody {.radius = 0.08f, .orbit_radius = 0.8f, .orbit_speed = 2.0f, .color = {0.9f, 0.65f, 0.3f}, .parent = 11}, // 12: Titan
+    CelestialBody {.radius = 0.3f, .orbit_radius = 11.4f, .orbit_speed = 0.23f, .color = {0.55f, 0.85f, 0.9f}, .parent = SUN, .texture = "textures/uranus.jpg"}, // 13: Uranus
+    CelestialBody {.radius = 0.05f, .orbit_radius = 0.5f, .orbit_speed = 2.4f, .color = {0.7f, 0.7f, 0.7f}, .parent = 13}, // 14: Titania
+    CelestialBody {.radius = 0.28f, .orbit_radius = 13.0f, .orbit_speed = 0.18f, .color = {0.25f, 0.35f, 0.9f}, .parent = SUN, .texture = "textures/neptune.jpg"}, // 15: Neptune
+    CelestialBody {.radius = 0.06f, .orbit_radius = 0.5f, .orbit_speed = -2.2f, .color = {0.8f, 0.7f, 0.7f}, .parent = 15}, // 16: Triton
 };
 
 constexpr float CAMERA_DISTANCE = 15.0f;
@@ -88,9 +89,9 @@ SolarSystem::SolarSystem() : Scene(CAMERA_DISTANCE, false, MAGENTA_LIGHT_ORBIT) 
 }
 
 void SolarSystem::Initialize(const MeshLibrary& meshes) noexcept {
-   m_bodies.assign(SOLAR_SYSTEM.size(), BodyNodes {});
+   m_bodies.resize(SOLAR_SYSTEM.size());
 
-   // Radius of the vertical rod each body's hub sits on: moons' collars wrap around it.
+   // Radius of the vertical rod each body's hub sits on.
    std::array<float, SOLAR_SYSTEM.size()> post_radius {};
    std::array<int, SOLAR_SYSTEM.size()> child_count {};
    float lowest_sun_arm = 0.0f;
@@ -118,13 +119,14 @@ void SolarSystem::Initialize(const MeshLibrary& meshes) noexcept {
 
       if (parent_index == SUN) lowest_sun_arm = std::max(lowest_sun_arm, drop);
 
-      // Shaft: turns about the parent's axis, at the arm's height.
+      // Shaft
       nodes.shaft = CreateNode(m_bodies[parent_index].hub);
       nodes.shaft_position = {0.0f, -drop, 0.0f};
 
+      // Collar cylinder
       AddObject(nodes.shaft, meshes.cylinder, VerticalRod({}, collar_radius, 3.0f * rod), BRASS_COLOR);
 
-      // Arm: the vertical unit cylinder laid along +X, reaching the orbit radius.
+      // Arm
       const Transform arm {
           .position = {body.orbit_radius / 2.0f, 0.0f,              0.0f},
           .scale = {rod,                      body.orbit_radius, rod },
@@ -137,10 +139,22 @@ void SolarSystem::Initialize(const MeshLibrary& meshes) noexcept {
       nodes.hub = CreateNode(nodes.shaft);
       nodes.hub->transform.position = {body.orbit_radius, drop, 0.0f};
 
+      // Post cylinder
       AddObject(nodes.hub, meshes.cylinder, VerticalRod({0.0f, -drop / 2.0f, 0.0f}, rod, drop), BRASS_COLOR);
+
+      // Planet sphere
       nodes.body = AddObject(nodes.hub, meshes.sphere, Transform {.scale = glm::vec3 {body.radius}}, body.color);
 
       post_radius[i] = rod;
+   }
+
+   // Load textures
+   for (std::size_t i = 0; i < SOLAR_SYSTEM.size(); ++i) {
+      if (SOLAR_SYSTEM[i].texture == nullptr) continue;
+
+      BodyNodes& nodes = m_bodies[i];
+      nodes.texture = Texture::LoadFromFile(SOLAR_SYSTEM[i].texture);
+      if (nodes.texture) nodes.body->texture = &*nodes.texture;
    }
 
    // Central column from the sun down to the base, with room for the arms to slide.

@@ -16,6 +16,7 @@ namespace orrery {
 namespace {
 
 constexpr Material TEXTURED_MATERIAL = Material::FromColor({1.0F, 1.0F, 1.0F});
+constexpr Material TEXTURED_EMISSIVE_MATERIAL = Material::Emissive({1.0F, 1.0F, 1.0F});
 
 constexpr bool IsTextured(ShadingMode mode) noexcept {
    return mode == ShadingMode::Textured || mode == ShadingMode::TexturedFlat || mode == ShadingMode::TexturedGouraud;
@@ -121,9 +122,10 @@ void Renderer::DrawSceneNode(const SceneNode& node, const RenderSettings& settin
       const bool highlight = polygon_mode == PolygonMode::Fill && selection.HasTriangle() && selection.object_id == node.id;
 
       const bool has_texture = node.texture != nullptr;
-      const bool use_white = has_texture && IsTextured(settings.shading_mode) && node.material_override == nullptr && !node.material.IsEmissive();
+      const bool use_white = has_texture && IsTextured(settings.shading_mode) && node.material_override == nullptr;
 
-      SetMaterial(use_white ? TEXTURED_MATERIAL : node.GetMaterial());
+      const Material& white = node.material.IsEmissive() ? TEXTURED_EMISSIVE_MATERIAL : TEXTURED_MATERIAL;
+      SetMaterial(use_white ? white : node.GetMaterial());
       m_shader.SetUniformMat4f(m_model_mat_loc, node.world_transform);
       m_shader.SetUniformVec3f(m_object_color_loc, node.GetMaterial().color);
       m_shader.SetUniformInt(m_object_id_loc, static_cast<int32_t>(node.id));

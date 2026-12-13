@@ -1,0 +1,36 @@
+digraph module {
+   graph [nodesep=0.22, ranksep=0.5, fontname="DejaVu Sans"];
+   node [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", fillcolor="#e8edf3", color="#4a5a6a"];
+   edge [fontname="DejaVu Sans", fontsize=10, color="#4a5a6a", arrowsize=0.7];
+
+   root [label="Scene root"];
+   sun_hub [label="Sun hub"];
+   planet_shaft [label="Planet shaft\nT(0, h − d, 0) · Ry(θ)", fillcolor="#f9d9a8", color="#b36b00", penwidth=2];
+   planet_hub [label="Planet hub\nT(r, d, 0)"];
+   moon_shaft [label="Moon shaft\nT(0, −d′, 0) · Ry(φ)", fillcolor="#f9d9a8", color="#b36b00", penwidth=2];
+   moon_hub [label="Moon hub\nT(r′, d′, 0)"];
+
+   node [style=filled, fillcolor="#cfe8cf", color="#3d7a3d"];
+   sun [label="Sun\nsphere\nS"];
+   column [label="Column\ncylinder\nT · S"];
+   base [label="Base\ncylinder\nT · S"];
+   collar [label="Collar\ncylinder\nS"];
+   arm [label="Arm\ncylinder\nT · Rz(−90°) · S"];
+   post [label="Post\ncylinder\nT · S"];
+   planet [label="Planet\nsphere\nS"];
+   moon_collar [label="Collar\ncylinder\nS"];
+   moon_arm [label="Arm\ncylinder\nT · Rz(−90°) · S"];
+   moon_post [label="Post\ncylinder\nT · S"];
+   moon [label="Moon\nsphere\nS"];
+
+   root -> sun_hub;
+   sun_hub -> {sun column base};
+   sun_hub -> planet_shaft [label="  × 8 planets"];
+   planet_shaft -> {collar arm};
+   planet_shaft -> planet_hub;
+   planet_hub -> {post planet};
+   planet_hub -> moon_shaft [label="  × its moons"];
+   moon_shaft -> {moon_collar moon_arm};
+   moon_shaft -> moon_hub;
+   moon_hub -> {moon_post moon};
+}

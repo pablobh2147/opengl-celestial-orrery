@@ -86,7 +86,7 @@ The shading modes are only visible in fill mode. `Space` goes through all of the
 8. Texture with flat shading, `F6`
 9. Texture with Gouraud shading, `F7`
 
-The chess board, the cylinder and the sphere have a texture. In the last three modes, the other objects look the same as in modes 1, 4 and 5.
+The chess board, the cylinder, the sphere, the sun, the planets and the Moon have a texture. In the last three modes, the other objects look the same as in modes 1, 4 and 5.
 
 ### Lights and materials
 
@@ -105,3 +105,11 @@ The chess board, the cylinder and the sphere have a texture. In the last three m
 | `A` | Stop or resume the animation |
 | `F9` | Reload the shaders |
 | `Esc` | Exit |
+
+## Documentation
+
+[docs/scene_graph.md](docs/scene_graph.md) has the scene graph of the orrery. Run `docs/build.sh` to generate its PDF, which needs Graphviz, Pandoc and XeLaTeX.
+
+## Credits
+
+The textures of the sun, the planets and the Moon are from [Solar System Scope](https://www.solarsystemscope.com/textures/), under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license.
