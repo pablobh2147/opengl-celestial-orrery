@@ -2,6 +2,10 @@
 
 A mechanical model of the solar system made with C++20 and OpenGL 3.3 core. It is the final project of the Computer Graphics course, and the contents of the practices are covered in other scenes.
 
+<p align="center">
+   <img src="docs/screenshot.png" alt="Screenshot of the celestial orrery scene.">
+</p>
+
 ## Build and run
 
 You need CMake 3.16 or newer, a C++20 compiler and OpenGL. The other libraries (GLFW, GLAD, GLM and stb_image) are included in `lib/`.
